@@ -16,16 +16,20 @@
     "dev:server": "nodemon server/index.ts 3010",
     "lint": "eslint",
     "migrate": "cross-env TS_NODE_PROJECT=server/tsconfig.json ts-node node_modules/.bin/node-pg-migrate -j ts -m server/database/migrations",
-    "start": "node dist/server"
+    "start": "node dist/server",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "proxy": "http://localhost:3010",
+  "resolutions": {
+    "vite": "^7.2.7"
+  },
   "dependencies": {
     "@fast-csv/parse": "^5.0.5",
     "@tosarus/routing-express": "0.6.4",
     "axios": "^1.13.2",
     "body-parser": "^2.2.1",
     "compression": "^1.8.1",
-    "cors": "^2.8.5",
     "currency.js": "^2.0.4",
     "dayjs": "^1.11.19",
     "dotenv": "^17.2.3",
@@ -50,7 +54,6 @@
     "@mui/material": "^7.3.6",
     "@reduxjs/toolkit": "^2.11.1",
     "@types/compression": "^1.8.1",
-    "@types/cors": "^2.8.19",
     "@types/module-alias": "^2.0.1",
     "@types/morgan": "^1.9.10",
     "@types/multer": "^2.0.0",
@@ -81,6 +84,7 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.49.0",
     "vite": "^7.2.7",
+    "vitest": "^4.1.9",
     "wouter": "^3.8.1"
   }
 }

@@ -9,7 +9,7 @@ import { Links, Routes } from '../listViews';
 import { getCurrentMonth, sameMonthFilter, withinMonthFilter } from '../utils';
 import { BudgetEditor } from './BudgetEditor';
 import { BudgetGroup } from './BudgetGroup';
-import { BudgetPlanningInfo } from './BudgetPlaningInfo';
+import { BudgetPlanningInfo } from './BudgetPlanningInfo';
 import { MonthSelection } from './MonthSelection';
 
 export const Budgets = () => {

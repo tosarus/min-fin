@@ -30,12 +30,11 @@ const convertCashFlow = ({ amount_cent, to_flow, balance_cent, date, ...cashFlow
   };
 };
 
-export class CashFlowRepository extends AbstractRepository {
-  async getAll(workbookId: string) {
-    const { rows } = await this.qm().query<DbCashFlow>({
-      text: `
+// joins each flow to its transaction and computes the running balance per account;
+// `flowsFilter` narrows the flows CTE, `where` filters the final result
+const selectFlowsBalance = (flowsFilter = '', where = '') => `
 with
-  flows as (select * from cash_flows where workbook_id = $1),
+  flows as (select * from cash_flows where workbook_id = $1${flowsFilter}),
   trans as (select * from transactions where workbook_id = $1),
   flows_balance as (
 SELECT flows.workbook_id,
@@ -54,7 +53,12 @@ SELECT flows.workbook_id,
   trans.pending,
   trans.recurring
 FROM flows JOIN trans ON flows.transaction_id = trans.id)
-select * from flows_balance`,
+select * from flows_balance${where}`;
+
+export class CashFlowRepository extends AbstractRepository {
+  async getAll(workbookId: string) {
+    const { rows } = await this.qm().query<DbCashFlow>({
+      text: selectFlowsBalance(),
       values: [workbookId],
     });
     return rows.map(convertCashFlow);
@@ -62,29 +66,7 @@ select * from flows_balance`,
 
   async findAfterDate(workbook_id: string, accountIds: string[], date: string) {
     const { rows } = await this.qm().query<DbCashFlow>({
-      text: `
-with
-  flows as (select * from cash_flows where workbook_id = $1 and account_id = ANY($2::uuid[])),
-  trans as (select * from transactions where workbook_id = $1),
-  flows_balance as (
-SELECT flows.workbook_id,
-  flows.transaction_id,
-  flows.account_id,
-  flows.other_account_id,
-  flows.to_flow,
-  flows.amount_cent,
-  trans.date,
-  trans.type,
-  trans.description,
-  trans.detail,
-  trans.tag,
-  trans."order",
-  sum(flows.amount_cent) OVER (PARTITION BY flows.account_id ORDER BY trans.pending, trans.date, trans."order") AS balance_cent,
-  trans.pending,
-  trans.recurring
-FROM flows JOIN trans ON flows.transaction_id = trans.id)
-select * from flows_balance
-where date >= $3 or pending = True`,
+      text: selectFlowsBalance(' and account_id = ANY($2::uuid[])', '\nwhere date >= $3 or pending = True'),
       values: [workbook_id, accountIds, date],
     });
     return rows.map(convertCashFlow);

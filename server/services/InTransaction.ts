@@ -1,20 +1,15 @@
+import { transactionContext } from '../database';
 import { BaseService } from './BaseService';
 
 export function InTransaction<Service extends BaseService>() {
   return function (target: Service, propertyKey: string, descriptor: PropertyDescriptor) {
     const method = descriptor.value;
 
-    descriptor.value = async function (...args: any[]) {
+    descriptor.value = function (...args: any[]) {
       const self = this as Service;
-      const baseQm = self.getManager();
-      try {
-        return await baseQm.transaction((qm) => {
-          self.setManager(qm);
-          return method.apply(self, args);
-        });
-      } finally {
-        self.setManager(baseQm);
-      }
+      // Un-awaited work spawned inside would inherit the context and could
+      // outlive the transaction; keep everything awaited within the method.
+      return self.getManager().transaction((qm) => transactionContext.run(qm, () => method.apply(self, args)));
     };
   };
 }

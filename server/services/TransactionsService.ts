@@ -22,7 +22,7 @@ export class TransactionsService extends BaseService {
     }
 
     if (!trans.account_from || !trans.account_to || !trans.amount) {
-      throw 'Save transaction: should have from and to accounts, and ammount';
+      throw 'Save transaction: should have from and to accounts, and amount';
     }
 
     const transactionRepo = this.resolve(TransactionRepository);

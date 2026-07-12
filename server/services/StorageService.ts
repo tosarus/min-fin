@@ -99,6 +99,13 @@ export class StorageService extends BaseService {
     const accountRepo = this.resolve(AccountRepository);
     const transactionRepo = this.resolve(TransactionRepository);
 
+    // import recreates every account and transaction unconditionally, so a
+    // second run into the same workbook would duplicate all of them
+    const existing = await accountRepo.getForWorkbook(workbookId);
+    if (existing.length > 0) {
+      throw `Import: workbook already has ${existing.length} accounts, import is only allowed into an empty workbook`;
+    }
+
     const accounts = [] as Account[];
     const accNameToId = new Map<string, string>();
     for (const acc of imported.accounts!) {

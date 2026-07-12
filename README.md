@@ -4,9 +4,13 @@ Web-app for Mini Finance
 
 ## Project Info
 
-### Create React App
+### Tooling
 
-This project was bootstrapped with [Create React App][1]. You can learn more in the [documentation](2 'Create React App documentation').
+React SPA built with [Vite][1], Express API server in `server/`, shared types and calc engine in `shared/`.
+
+> yarn dev — client on :3000 (proxies `/api` to :3010), server on :3010
+> yarn build — client + server into `dist/`
+> yarn test — vitest
 
 ### Deployment
 
@@ -33,7 +37,6 @@ Add `PGSSLMODE=no-verify ` to .env
 - [CashCash Desktop](https://github.com/Winbee/cashcash-desktop) by Samuel Gagnepain <cashcash.help@gmail.com>
 - [routing-controllers](https://github.com/typestack/routing-controllers) by TypeStack
 
-[1]: https://github.com/facebook/create-react-app
-[2]: https://facebook.github.io/create-react-app/docs/getting-started
+[1]: https://vitejs.dev/
 [3]: https://www.heroku.com/
 [4]: https://auth0.com/

@@ -55,6 +55,6 @@ returning *`,
   }
 
   async remove(email: string) {
-    return await this.qm().query({ text: 'delete from users when id = $1', values: [email] });
+    return await this.qm().query({ text: 'delete from users where id = $1', values: [email] });
   }
 }

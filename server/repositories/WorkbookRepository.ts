@@ -10,7 +10,7 @@ export class WorkbookRepository extends AbstractRepository {
     return rows;
   }
 
-  async getById(email: string, id: string): Promise<Workbook | null> {
+  async getById(email: string, id: string): Promise<Workbook> {
     const { rows } = await this.qm().query<Workbook>({
       text: 'select id, name from workbooks where user_id = $1 and id = $2',
       values: [email, id],

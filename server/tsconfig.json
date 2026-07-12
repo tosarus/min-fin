@@ -23,5 +23,6 @@
     },
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true
-  }
+  },
+  "exclude": ["**/*.test.ts"]
 }

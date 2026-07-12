@@ -3,8 +3,6 @@ import isBetween from 'dayjs/plugin/isBetween';
 
 dayjs.extend(isBetween);
 
-const yearAgo = dayjs().subtract(1, 'year');
-
 export function withinMonthFilter(month: string) {
   const from = dayjs(month);
   const to = from.add(1, 'month');
@@ -60,7 +58,7 @@ export function formatDate(date?: string) {
 
 export function formatShortDate(date?: string) {
   const dd = dayjs(date);
-  return dd.isAfter(yearAgo) ? dd.format('MMM D') : dd.format('MMM D (YYYY)');
+  return dd.isAfter(dayjs().subtract(1, 'year')) ? dd.format('MMM D') : dd.format('MMM D (YYYY)');
 }
 
 export function calculateMonthRange(count: number, month?: string) {

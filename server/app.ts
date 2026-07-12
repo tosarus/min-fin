@@ -1,7 +1,6 @@
 import path from 'path';
 import bodyParser from 'body-parser';
 import compression from 'compression';
-import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
@@ -12,7 +11,9 @@ import apiRouter from './routing';
 const createApp = (config: Configuration) => {
   const app = express();
 
-  app.use(cors());
+  // one proxy hop (Heroku router) — needed for express-rate-limit to see real client IPs
+  app.set('trust proxy', 1);
+
   app.use(
     compression({
       filter: (req, res) => {
@@ -40,11 +41,9 @@ const createApp = (config: Configuration) => {
 
   app.use(morgan(config.morgan.format));
 
-  app.use(rateLimit(config.rateLimit));
-
   app.use(express.static(path.resolve(__dirname, config.client.root)));
 
-  app.use('/api', apiRouter(config));
+  app.use('/api', rateLimit(config.rateLimit), apiRouter(config));
 
   app.use((_, res) => {
     res.sendFile(path.resolve(__dirname, config.client.root, 'index.html'));

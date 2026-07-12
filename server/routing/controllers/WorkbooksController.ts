@@ -2,7 +2,7 @@ import { Service } from 'typedi';
 import { Workbook } from '@shared/types';
 import { Body, Controller, Delete, Get, Param, Post } from '@tosarus/routing-express';
 import { WorkbooksService } from '../../services';
-import { CheckToken, Email } from '../middleware';
+import { CheckToken, Email, validateUuidParams } from '../middleware';
 
 @Controller('/workbooks', [CheckToken])
 @Service()
@@ -24,7 +24,7 @@ export class WorkbooksController {
     return this.workbooks_.save(email, workbook);
   }
 
-  @Delete('/:id')
+  @Delete('/:id', [validateUuidParams])
   deleteWorkbook(@Email() email: string, @Param('id') id: string) {
     return this.workbooks_.remove(email, id);
   }

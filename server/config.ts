@@ -63,7 +63,8 @@ const createConfig = (): Configuration => {
   const helmetCspDirectives = {
     'connect-src': ["'self'", authDomain],
     'child-src': [authDomain],
-    'img-src': ['*'],
+    // Auth0 profile pictures come from gravatar or the identity provider (Google)
+    'img-src': ["'self'", 'data:', 'https://s.gravatar.com', 'https://*.wp.com', 'https://lh3.googleusercontent.com'],
   };
 
   // express body parser

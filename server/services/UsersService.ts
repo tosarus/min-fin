@@ -65,7 +65,7 @@ export class UsersService extends BaseService {
     if (accounts.filter((acc) => acc.type === AccountType.Opening).length === 0) {
       const openingAccount = await accountRepo.create(profile.active_workbook, {
         type: AccountType.Opening,
-        name: 'Starting Balaces (hidden)',
+        name: 'Starting Balances (hidden)',
       });
       accounts.push(openingAccount);
     }
