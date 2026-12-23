@@ -1,6 +1,7 @@
 import { Service } from 'typedi';
 import { isValidMonth, previousMonth } from '@shared/calcs';
 import { AccountType, BudgetAccount, WorldUpdate } from '@shared/types';
+import { AppError } from '../errors';
 import { BudgetRepository } from '../repositories';
 import { BaseService } from './BaseService';
 import { InTransaction } from './InTransaction';
@@ -14,7 +15,7 @@ export class BudgetsService extends BaseService {
   @InTransaction()
   async copyFromPrevious(workbookId: string, type: AccountType, month: string): Promise<WorldUpdate> {
     if (!isValidMonth(month)) {
-      throw 'CopyFromPrevious: wrong month format';
+      throw AppError.badRequest('CopyFromPrevious: wrong month format');
     }
 
     const repo = this.resolve(BudgetRepository);
@@ -31,11 +32,11 @@ export class BudgetsService extends BaseService {
 
   async save(workbookId: string, budget: Partial<BudgetAccount>) {
     if (!budget) {
-      throw 'Save budget: should have a body';
+      throw AppError.badRequest('Save budget: should have a body');
     }
 
     if (!budget.account_id || !budget.month || !budget.amount) {
-      throw 'Save budget: should provide account_id, month and amount';
+      throw AppError.badRequest('Save budget: should provide account_id, month and amount');
     }
 
     if (budget.id) {

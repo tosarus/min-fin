@@ -1,5 +1,6 @@
 import { Service } from 'typedi';
 import { Account, AccountType, getPublicAccountTypes, WorldUpdate } from '@shared/types';
+import { AppError } from '../errors';
 import { AccountRepository, TransactionRepository } from '../repositories';
 import { BaseService } from './BaseService';
 
@@ -11,15 +12,15 @@ export class AccountsService extends BaseService {
 
   async save(workbookId: string, account: Partial<Account>) {
     if (!account) {
-      throw 'Save account: should have a body';
+      throw AppError.badRequest('Save account: should have a body');
     }
 
     if (!account.name || !account.type) {
-      throw 'Save account: should provide name and type';
+      throw AppError.badRequest('Save account: should provide name and type');
     }
 
     if (!getPublicAccountTypes().includes(account.type)) {
-      throw 'Save account: type should be allowed';
+      throw AppError.badRequest('Save account: type should be allowed');
     }
 
     if (account.id) {

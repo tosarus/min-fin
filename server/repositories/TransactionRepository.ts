@@ -1,5 +1,6 @@
 import { centsToStr, sanitizeDate, strToCents } from '@shared/calcs';
 import { Transaction, TransactionType } from '@shared/types';
+import { AppError } from '../errors';
 import { AbstractRepository } from './AbstractRepository';
 
 type DbTransaction = {
@@ -43,7 +44,7 @@ export class TransactionRepository extends AbstractRepository {
       values: [workbookId, id],
     });
     if (rows.length === 0) {
-      throw `transaction ${id} not found for workbook ${workbookId}`;
+      throw AppError.notFound(`transaction ${id} not found for workbook ${workbookId}`);
     }
     return convertTransaction(rows[0]);
   }

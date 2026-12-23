@@ -3,6 +3,7 @@ import { Service } from 'typedi';
 import { parseString } from '@fast-csv/parse';
 import { getMinDate, sanitizeDate } from '@shared/calcs';
 import { Account, AccountType, ImportTransaction, Transaction, TransactionType, WorldUpdate } from '@shared/types';
+import { AppError } from '../errors';
 import { AccountRepository, TransactionRepository } from '../repositories';
 import { BaseService } from './BaseService';
 import { InTransaction } from './InTransaction';
@@ -100,10 +101,13 @@ export class StorageService extends BaseService {
     const transactionRepo = this.resolve(TransactionRepository);
 
     // import recreates every account and transaction unconditionally, so a
-    // second run into the same workbook would duplicate all of them
-    const existing = await accountRepo.getForWorkbook(workbookId);
+    // second run into the same workbook would duplicate all of them. The hidden
+    // opening account doesn't count: every active workbook gets one automatically
+    const existing = (await accountRepo.getForWorkbook(workbookId)).filter((acc) => acc.type !== AccountType.Opening);
     if (existing.length > 0) {
-      throw `Import: workbook already has ${existing.length} accounts, import is only allowed into an empty workbook`;
+      throw AppError.badRequest(
+        `Import: workbook already has ${existing.length} accounts, import is only allowed into an empty workbook`
+      );
     }
 
     const accounts = [] as Account[];
@@ -119,10 +123,10 @@ export class StorageService extends BaseService {
       const account_from = accNameToId.get(trans.account_from);
       const account_to = accNameToId.get(trans.account_to);
       if (!account_from) {
-        throw `unexpected account name ${trans.account_from}`;
+        throw AppError.badRequest(`unexpected account name ${trans.account_from}`);
       }
       if (!account_to) {
-        throw `unexpected account name ${trans.account_to}`;
+        throw AppError.badRequest(`unexpected account name ${trans.account_to}`);
       }
       trans.account_from = account_from;
       trans.account_to = account_to;

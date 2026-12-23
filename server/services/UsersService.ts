@@ -1,6 +1,7 @@
 import { Service } from 'typedi';
 import { AccountType, UserInfo, WorldUpdate } from '@shared/types';
 import { isAdmin } from '../database';
+import { AppError } from '../errors';
 import {
   AccountRepository,
   BudgetRepository,
@@ -29,9 +30,14 @@ export class UsersService extends BaseService {
 
     if (!isAdmin(email)) {
       if (user.email !== email) {
-        throw 'Can`t update info for other user';
+        throw AppError.forbidden('Can`t update info for other user');
       }
       delete user.allowed;
+    }
+
+    if (user.active_workbook) {
+      // throws 404 unless the user owns the workbook
+      await this.resolve(WorkbookRepository).getById(user.email, user.active_workbook);
     }
 
     const needWorldUpdate = !!user.active_workbook;
@@ -55,10 +61,17 @@ export class UsersService extends BaseService {
     const userRepo = this.resolve(UserRepository);
     const workbookRepo = this.resolve(WorkbookRepository);
 
-    if (!profile.active_workbook) {
-      const workbook = await workbookRepo.create(profile.email, { name: 'Default' });
-      profile.active_workbook = workbook.id;
-      await userRepo.update(profile.email, { active_workbook: workbook.id });
+    // active_workbook has no foreign key, so it can point to a deleted workbook or
+    // to one of another user; only ever load a workbook that the user owns
+    const workbooks = await workbookRepo.getAll(profile.email);
+    let active = workbooks.find((wb) => wb.id === profile.active_workbook) ?? workbooks[0];
+    if (!active) {
+      active = await workbookRepo.create(profile.email, { name: 'Default' });
+      workbooks.push(active);
+    }
+    if (active.id !== profile.active_workbook) {
+      profile.active_workbook = active.id;
+      await userRepo.update(profile.email, { active_workbook: active.id });
     }
 
     const accounts = await accountRepo.getForWorkbook(profile.active_workbook);
@@ -72,7 +85,6 @@ export class UsersService extends BaseService {
     const budgets = await budgetsRepo.getAll(profile.active_workbook);
     const cashFlows = await cashFlowRepo.getAll(profile.active_workbook);
     const transactions = await transRepo.getAll(profile.active_workbook);
-    const workbooks = await workbookRepo.getAll(profile.email);
     return { profile, accounts, budgets, cashFlows, transactions, workbooks };
   }
 }

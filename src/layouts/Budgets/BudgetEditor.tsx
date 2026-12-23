@@ -1,11 +1,11 @@
 import React from 'react';
 import { useFormik } from 'formik';
 import { useSelector } from 'react-redux';
-import { TextField, Typography } from '@mui/material';
-import { AccountSelect, AmountSpan, EditorDialog } from '../../common';
+import { Typography } from '@mui/material';
+import { AccountSelect, AmountField, AmountSpan, EditorDialog } from '../../common';
 import { Selectors } from '../../store';
-import { Account, BudgetAccount } from '../../types';
-import { amountOrZero, formatMonth, getBudgetAccountIds, positiveAmount } from '../utils';
+import { Account, BudgetAccount, calculateAmount, CalculatedAmount } from '../../types';
+import { formatMonth, getBudgetAccountIds, positiveAmount } from '../utils';
 
 interface BudgetEditorProps {
   budget: Partial<BudgetAccount>;
@@ -21,19 +21,22 @@ export const BudgetEditor = ({ budget, planned, onClose, onSubmit, onRemove }: B
 
   const formik = useFormik({
     initialValues: { ...budget, amount: positiveAmount(budget.amount ?? '') },
-    onSubmit,
+    onSubmit: (values) => onSubmit({ ...values, amount: calculateAmount(values.amount)?.amount ?? values.amount }),
     validate: (values) => {
       const errors = {} as Partial<BudgetAccount>;
       if (!values.account_id) {
         errors.account_id = 'Required';
       }
+      if (!calculateAmount(values.amount)) {
+        errors.amount = 'Invalid';
+      }
       return errors;
     },
   });
 
-  const handleAmountBlur = (e: React.FocusEvent) => {
-    formik.setFieldValue('amount', amountOrZero(formik.values.amount));
-    formik.handleBlur(e);
+  const handleCalculate = ({ amount }: CalculatedAmount) => {
+    formik.setFieldValue('amount', amount);
+    formik.setFieldTouched('amount');
   };
 
   const handleRemove = budget.id ? () => onRemove(budget.id) : undefined;
@@ -42,7 +45,7 @@ export const BudgetEditor = ({ budget, planned, onClose, onSubmit, onRemove }: B
 
   const hasErrors = () => !!Object.values(formik.errors).find((value) => !!value);
   const isTouched = () => !!Object.values(formik.touched).find((value) => !!value);
-  const canSubmit = !hasErrors() && isTouched();
+  const canSubmit = !hasErrors() && (formik.dirty || isTouched());
 
   return (
     <EditorDialog
@@ -68,7 +71,7 @@ export const BudgetEditor = ({ budget, planned, onClose, onSubmit, onRemove }: B
         label="Category"
         error={formik.errors.account_id}
       />
-      <TextField label="Amount" {...formik.getFieldProps('amount')} onBlur={handleAmountBlur} />
+      <AmountField {...formik.getFieldProps('amount')} onCalculate={handleCalculate} />
       {!budget.id && budget.amount && (
         <Typography>
           <span>{budget.amount.includes('-') ? 'Spent ' : 'Earned '}</span>

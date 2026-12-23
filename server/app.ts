@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { Configuration } from './config';
 import apiRouter from './routing';
+import { handleErrors } from './routing/middleware';
 
 const createApp = (config: Configuration) => {
   const app = express();
@@ -48,6 +49,8 @@ const createApp = (config: Configuration) => {
   app.use((_, res) => {
     res.sendFile(path.resolve(__dirname, config.client.root, 'index.html'));
   });
+
+  app.use(handleErrors);
 
   return app;
 };

@@ -4,7 +4,7 @@ import { SxProps } from '@mui/system';
 
 type OpenFileButtonProps = {
   sx?: SxProps;
-  children: React.ReactChild;
+  children: React.ReactNode;
   accept?: string;
 } & (
   | {

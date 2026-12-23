@@ -1,5 +1,6 @@
 import { Service } from 'typedi';
 import { Workbook } from '@shared/types';
+import { AppError } from '../errors';
 import {
   AccountRepository,
   BudgetRepository,
@@ -26,11 +27,11 @@ export class WorkbooksService extends BaseService {
 
   async save(email: string, workbook: Workbook) {
     if (!workbook) {
-      throw 'Save workbook: should have a body';
+      throw AppError.badRequest('Save workbook: should have a body');
     }
 
     if (!workbook.name) {
-      throw 'Save workbook: should have a name';
+      throw AppError.badRequest('Save workbook: should have a name');
     }
 
     if (workbook.id) {
@@ -42,6 +43,8 @@ export class WorkbooksService extends BaseService {
 
   @InTransaction()
   async remove(email: string, id: string) {
+    // throws 404 unless the user owns the workbook; the deletes below are keyed by workbook only
+    await this.resolve(WorkbookRepository).getById(email, id);
     await this.resolve(BudgetRepository).removeByWorkbook(id);
     await this.resolve(CashFlowRepository).removeByWorkbook(id);
     await this.resolve(TransactionRepository).removeByWorkbook(id);

@@ -1,3 +1,18 @@
+// The API reports errors as `{ message }` JSON (see server handleErrors); fall
+// back to the raw body / status line for non-JSON responses (HTML, gateway errors).
+async function errorMessage(response: Response): Promise<string> {
+  const body = await response.text();
+  try {
+    const parsed = JSON.parse(body);
+    if (parsed?.message) {
+      return parsed.message;
+    }
+  } catch {
+    // body isn't JSON — fall through to the raw text
+  }
+  return body || `[${response.status} - ${response.statusText}]`;
+}
+
 export abstract class BaseClient {
   protected async getJson<T>(url: string): Promise<T> {
     const response = await this.sendRequest(url);
@@ -45,7 +60,7 @@ export abstract class BaseClient {
       body: body,
     });
     if (!response.ok) {
-      throw new Error(`[${response.status} - ${response.statusText}]: ${await response.text()}`);
+      throw new Error(await errorMessage(response));
     }
     return response;
   }

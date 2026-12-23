@@ -1,4 +1,5 @@
 import { Workbook } from '@shared/types';
+import { AppError } from '../errors';
 import { AbstractRepository } from './AbstractRepository';
 
 export class WorkbookRepository extends AbstractRepository {
@@ -18,7 +19,7 @@ export class WorkbookRepository extends AbstractRepository {
     if (rows.length > 0) {
       return rows[0];
     }
-    throw `no workbook ${id} for the user ${email}`;
+    throw AppError.notFound(`no workbook ${id} for the user ${email}`);
   }
 
   async findActive(email: string): Promise<Workbook | null> {

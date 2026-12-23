@@ -26,6 +26,7 @@ export type Configuration = {
     ssl: boolean;
   };
   migrations: {
+    enabled: boolean;
     table: string;
     folder: string;
   };
@@ -77,6 +78,8 @@ const createConfig = (): Configuration => {
   const pgDatabase = process.env.DATABASE_URL || '';
   const pgSsl = isProd || process.env.DATABASE_SSL === '1';
 
+  // migrations run on startup unless RUN_MIGRATIONS=skip (e.g. local dev against a shared db)
+  const migrationsEnabled = process.env.RUN_MIGRATIONS !== 'skip';
   const migrationsTable = 'pgmigrations';
   const migrationsFolder = path.resolve(__dirname, 'database/migrations');
 
@@ -93,7 +96,7 @@ const createConfig = (): Configuration => {
     helmet: { cspDirectives: helmetCspDirectives },
     bodyParser: { json: bodyParserJson },
     pg: { database: pgDatabase, ssl: pgSsl },
-    migrations: { table: migrationsTable, folder: migrationsFolder },
+    migrations: { enabled: migrationsEnabled, table: migrationsTable, folder: migrationsFolder },
     rateLimit: { windowMs: rateLimitWindowMs, limit: rateLimitLimit, standardHeaders: 'draft-8', legacyHeaders: false },
   };
 };

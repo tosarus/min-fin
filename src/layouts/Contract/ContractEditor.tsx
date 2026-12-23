@@ -2,18 +2,11 @@ import React, { useMemo } from 'react';
 import { useFormik } from 'formik';
 import { useSelector } from 'react-redux';
 import { Checkbox, FormControlLabel, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { AccountSelect, ArrayAutocomplete, EditorDialog } from '../../common';
+import { AccountSelect, AmountField, ArrayAutocomplete, EditorDialog } from '../../common';
 import { Selectors } from '../../store';
-import { AccountType, CashFlow, dateOrderCompare, rpn, TransactionType } from '../../types';
-import {
-  amountOrZero,
-  getAccountIdsByCategory,
-  getAccountType,
-  getAssetAccountIds,
-  positiveAmount,
-  transactionTypes,
-} from '../utils';
-import { Contract, parseTags } from './Contract';
+import { AccountType, calculateAmount, CashFlow, dateOrderCompare, TransactionType } from '../../types';
+import { getAccountIdsByCategory, getAccountType, getAssetAccountIds, positiveAmount, transactionTypes } from '../utils';
+import { Contract, parseTags, withCalculatedAmount } from './Contract';
 
 interface ContractEditorProps {
   contract: Contract;
@@ -62,7 +55,7 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
 
   const formik = useFormik({
     initialValues: contract,
-    onSubmit,
+    onSubmit: (values) => onSubmit(withCalculatedAmount(values)),
     validate: (values) => {
       const errors = {} as Partial<Contract>;
       if (!values.account) {
@@ -74,6 +67,9 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
       if (!values.otherAccount && values.type !== TransactionType.Opening) {
         errors.otherAccount = 'Required';
       }
+      if (!calculateAmount(values.amount)) {
+        errors.amount = 'Invalid';
+      }
       return errors;
     },
   });
@@ -84,18 +80,9 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
     formik.setFieldValue('type', newType);
   };
 
-  const handleAmountBlur = (e: React.FocusEvent) => {
-    const amount = formik.values.amount ?? '0';
-    try {
-      const amountRPN = rpn.parse(amount);
-      formik.setFieldValue('amount', rpn.eval(amountRPN));
-      if (amountRPN.length > 1 && !formik.values.detail) {
-        formik.setFieldValue('detail', rpn.stringify(amountRPN));
-      }
-    } catch {
-      formik.setFieldValue('amount', amountOrZero(amount));
-    }
-    formik.handleBlur(e);
+  const handleCalculate = () => {
+    formik.setValues(withCalculatedAmount(formik.values));
+    formik.setFieldTouched('amount');
   };
 
   const handleDescriptionBlur = (e: React.FocusEvent) => {
@@ -140,7 +127,7 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
 
   const hasErrors = () => !!Object.values(formik.errors).find((value) => !!value);
   const isTouched = () => !!Object.values(formik.touched).find((value) => !!value);
-  const canSubmit = !hasErrors() && isTouched();
+  const canSubmit = !hasErrors() && (formik.dirty || isTouched());
 
   return (
     <EditorDialog
@@ -191,7 +178,7 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
         label={formik.values.type === TransactionType.Transfer ? 'Destination Account' : 'Category'}
         error={formik.errors.otherAccount}
       />
-      <TextField label="Amount" sx={sxRight} {...formik.getFieldProps('amount')} onBlur={handleAmountBlur} />
+      <AmountField sx={sxRight} {...formik.getFieldProps('amount')} onCalculate={handleCalculate} />
       <TextField fullWidth multiline rows={2} label="Details" sx={{ mb: 2 }} {...formik.getFieldProps('detail')} />
       <ArrayAutocomplete
         fullWidth

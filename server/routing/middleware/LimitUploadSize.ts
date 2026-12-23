@@ -1,8 +1,10 @@
 import { RequestHandler } from 'express';
 
-// The multer instance inside @tosarus/routing-express buffers uploads in memory
-// and exposes no `limits` option, so cap multipart requests by Content-Length
-// before the body is read. Browsers always send Content-Length for FormData.
+export const MAX_UPLOAD_SIZE = 5 * 1024 * 1024;
+
+// Early check that rejects by Content-Length before the body is read; the
+// `uploadLimits` in makeRouter cap what is actually parsed into memory.
+// Browsers always send Content-Length for FormData.
 export const limitUploadSize =
   (maxBytes: number): RequestHandler =>
   (req, res, next) => {

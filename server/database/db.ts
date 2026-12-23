@@ -17,14 +17,18 @@ export async function createDb(config: Configuration): Promise<string> {
     ssl: config.pg.ssl ? { rejectUnauthorized: false } : undefined,
   };
 
-  await runMigrations({
-    databaseUrl: dbConfig,
-    migrationsTable: config.migrations.table,
-    dir: config.migrations.folder,
-    checkOrder: true,
-    direction: 'up',
-    count: Infinity,
-  });
+  if (config.migrations.enabled) {
+    await runMigrations({
+      databaseUrl: dbConfig,
+      migrationsTable: config.migrations.table,
+      dir: config.migrations.folder,
+      checkOrder: true,
+      direction: 'up',
+      count: Infinity,
+    });
+  } else {
+    console.log('RUN_MIGRATIONS=skip: startup migrations skipped');
+  }
 
   _pool = new Pool(dbConfig);
   const { rows } = await _pool.query<DbInfo>('select now() as now, current_database() as db');

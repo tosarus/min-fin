@@ -1,6 +1,7 @@
 import { Service } from 'typedi';
-import { buildCashFlows, getMinDate, updateAccounts } from '@shared/calcs';
+import { buildCashFlows, centsToStr, getMinDate, updateAccounts } from '@shared/calcs';
 import { Account, CashFlowId, getAssetAccountTypes, Transaction, WorldUpdate } from '@shared/types';
+import { AppError } from '../errors';
 import { AccountRepository, CashFlowRepository, TransactionRepository } from '../repositories';
 import { BaseService } from './BaseService';
 import { InTransaction } from './InTransaction';
@@ -14,15 +15,15 @@ export class TransactionsService extends BaseService {
   @InTransaction()
   async processSave(workbookId: string, trans: Transaction): Promise<WorldUpdate> {
     if (!trans) {
-      throw 'Save transaction: should have a body';
+      throw AppError.badRequest('Save transaction: should have a body');
     }
 
     if (!trans.type || !trans.description) {
-      throw 'Save transaction: should have type and description';
+      throw AppError.badRequest('Save transaction: should have type and description');
     }
 
     if (!trans.account_from || !trans.account_to || !trans.amount) {
-      throw 'Save transaction: should have from and to accounts, and amount';
+      throw AppError.badRequest('Save transaction: should have from and to accounts, and amount');
     }
 
     const transactionRepo = this.resolve(TransactionRepository);
@@ -50,24 +51,38 @@ export class TransactionsService extends BaseService {
     return { ...update, removedTrans: [transId] };
   }
 
+  /**
+   * Rebuilds cash flows and account balances from all transactions of the workbook.
+   */
   @InTransaction()
   async generateCashFlows(workbookId: string): Promise<WorldUpdate> {
     const transactionRepo = this.resolve(TransactionRepository);
     const transList = await transactionRepo.getAll(workbookId);
-    return await this.updateAccounts(workbookId, transList, []);
+    return await this.updateAccounts(workbookId, transList, [], true);
   }
 
-  private async updateAccounts(workbookId: string, newTrans: Transaction[], oldTrans: Transaction[]): Promise<WorldUpdate> {
+  private async updateAccounts(
+    workbookId: string,
+    newTrans: Transaction[],
+    oldTrans: Transaction[],
+    resetBalances = false
+  ): Promise<WorldUpdate> {
     const accountRepo = this.resolve(AccountRepository);
     const cashFlowRepo = this.resolve(CashFlowRepository);
 
     const assetAccounts = await accountRepo.getByTypes(workbookId, getAssetAccountTypes());
     const accountIds = new Set<string>(assetAccounts.map((acc) => acc.id));
 
+    if (resetBalances) {
+      assetAccounts.forEach((acc) => (acc.balance = centsToStr(0)));
+    }
+
     const flowsToAdd = buildCashFlows(newTrans).filter((flow) => accountIds.has(flow.account_id));
     const flowsToRemove = buildCashFlows(oldTrans).filter((flow) => accountIds.has(flow.account_id));
 
-    const updatedIds = updateAccounts(assetAccounts, flowsToAdd, flowsToRemove);
+    const changedIds = updateAccounts(assetAccounts, flowsToAdd, flowsToRemove);
+    // after a reset every balance has to be saved, even for accounts without flows
+    const updatedIds = resetBalances ? accountIds : changedIds;
     const accounts = [] as Account[];
     for (const acc of assetAccounts.filter((acc) => updatedIds.has(acc.id))) {
       accounts.push(await accountRepo.update(workbookId, acc));

@@ -1,4 +1,4 @@
-import { Account, CashFlow, FlowDirection, Transaction, TransactionType } from '../../types';
+import { Account, calculateAmount, CashFlow, FlowDirection, Transaction, TransactionType } from '../../types';
 import { formatDate, getOpeningAccountId, negateAmount } from '../utils';
 
 export interface Contract {
@@ -28,6 +28,15 @@ export const parseTags = (tag?: string): string[] => {
 export const serializeTags = (tags: string[]): string => {
   return tags.join(',');
 };
+
+/** Calculates the typed amount and keeps the formula in the details, unless they're already filled. */
+export function withCalculatedAmount(contract: Contract): Contract {
+  const result = calculateAmount(contract.amount);
+  if (!result) {
+    return contract;
+  }
+  return { ...contract, amount: result.amount, detail: contract.detail || result.formula || '' };
+}
 
 export function fromTransaction(transaction: Partial<Transaction>): Contract {
   const {

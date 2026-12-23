@@ -11,7 +11,7 @@ const StyledLink = styled(Link, { shouldForwardProp: (prop) => prop !== 'isActiv
     cursor: 'pointer',
     textDecoration: 'none',
 
-    background: isActive && 'rgb(0,0,0,0.06)',
+    background: isActive ? 'rgb(0,0,0,0.06)' : undefined,
 
     color: 'inherit',
     '&:visited': {
@@ -36,7 +36,7 @@ export const FlexLink = ({ children, noActive, route, ...props }: FlexLinkProps 
   const [isActive] = useRoute(route ?? props.href!);
   return (
     <StyledLink {...props} isActive={!noActive && isActive}>
-      {children}
+      <>{children}</>
     </StyledLink>
   );
 };

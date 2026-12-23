@@ -11,6 +11,7 @@ React SPA built with [Vite][1], Express API server in `server/`, shared types an
 > yarn dev — client on :3000 (proxies `/api` to :3010), server on :3010
 > yarn build — client + server into `dist/`
 > yarn test — vitest
+> yarn lock:public — point `yarn.lock` URLs back to the public registry; run after installing through a private npm mirror
 
 ### Deployment
 
@@ -25,6 +26,8 @@ Postgres heroku instance. Get connection string as:
 > heroku config | grep DATABASE_URL
 
 Add `PGSSLMODE=no-verify ` to .env
+
+Pending migrations run on every server start. Add `RUN_MIGRATIONS=skip` to .env to disable that, e.g. when developing against the Heroku database.
 
 ### Authentication
 

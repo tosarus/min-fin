@@ -5,7 +5,7 @@ import { DownloadTargetProps, DownloadTarget } from './DownloadTarget';
 
 interface DownloadButtonProps {
   sx?: SxProps;
-  children: React.ReactChild;
+  children: React.ReactNode;
   onClick: () => void;
 }
 

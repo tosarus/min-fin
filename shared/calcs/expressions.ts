@@ -26,14 +26,42 @@ const operators: {
   },
 };
 
-function tokenize(expression: string): string[] {
-  const parts = expression.match(/(?:-?\$?[\d.]+)|[-+*/]|[(]|[)]|\s+/g);
+// digits with optional $, thousands separators and decimals: 5, .5, $1,200.50
+const isNumber = (part: string) => /^\$?(\d{1,3}(,\d{3})+|\d+)?(\.\d*)?$/.test(part) && /\d/.test(part);
+
+/**
+ * Splits the expression into plain numbers, operators and parentheses, and checks their order.
+ */
+function tokenize(input: string): string[] {
+  const expression = input.replace(/[x×]/gi, '*'); // 3x12.99 is the same as 3*12.99
+  const parts = expression.match(/[$\d.,]+|[-+*/()]|\s+/g);
   if (!parts || parts.join('') !== expression) {
     throw new Error("couldn't parse expression");
   }
 
-  // remove all whitespace
-  return parts.map((p) => p.trim()).filter((p) => !!p);
+  const tokens: string[] = [];
+  let afterValue = false; // the previous token was a number or a closing parenthesis
+  let sign = '';
+
+  for (const part of parts.map((p) => p.trim()).filter((p) => !!p)) {
+    if (isNumber(part) && !afterValue) {
+      tokens.push(sign + part.replace(/[$,]/g, ''));
+      sign = '';
+      afterValue = true;
+    } else if (part === '-' && !afterValue && !sign) {
+      sign = '-';
+    } else if (!sign && (part === '(' ? !afterValue : afterValue && (part === ')' || operators[part]))) {
+      tokens.push(part);
+      afterValue = part === ')';
+    } else {
+      throw new Error(`unexpected "${part}"`);
+    }
+  }
+
+  if (!afterValue) {
+    throw new Error('incomplete expression');
+  }
+  return tokens;
 }
 
 /**
@@ -91,14 +119,7 @@ const parseExpression = (expression: string): string[] => {
 };
 
 const evalExpression = (tokens: string[]): string => {
-  if (!tokens) {
-    return '0';
-  }
-  if (tokens.length === 1) {
-    return currency(tokens[0]).format();
-  }
-
-  const stack = new Array<currency>();
+  const stack: currency[] = [];
 
   for (const token of tokens) {
     const op = operators[token];
@@ -112,20 +133,14 @@ const evalExpression = (tokens: string[]): string => {
     }
   }
 
-  if (stack.length > 1) {
-    throw new Error('Insufficient operators');
+  if (stack.length !== 1 || !Number.isFinite(stack[0].value)) {
+    throw new Error('Invalid expression');
   }
 
   return stack[0].format();
 };
 
 const stringifyExpression = (tokens: string[]): string => {
-  if (!tokens) {
-    return '0';
-  }
-  if (tokens.length === 1) {
-    return tokens[0];
-  }
   const stack: string[] = [];
   const result: string[] = [];
 
@@ -163,4 +178,21 @@ export const rpn = {
   parse: parseExpression,
   eval: evalExpression,
   stringify: stringifyExpression,
+};
+
+export interface CalculatedAmount {
+  amount: string;
+  // what was calculated, only when it was more than a plain number
+  formula?: string;
+}
+
+/** Calculates the text of an amount field, returns undefined for empty, unfinished or wrong text. */
+export const calculateAmount = (text: string): CalculatedAmount | undefined => {
+  try {
+    const tokens = rpn.parse(text);
+    const amount = rpn.eval(tokens);
+    return tokens.length > 1 ? { amount, formula: rpn.stringify(tokens) } : { amount };
+  } catch {
+    return undefined;
+  }
 };

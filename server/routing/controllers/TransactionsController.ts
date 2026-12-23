@@ -2,7 +2,7 @@ import { Service } from 'typedi';
 import { Transaction, ImportTransaction } from '@shared/types';
 import { Body, Controller, Delete, Get, Param, Post, UploadedFile } from '@tosarus/routing-express';
 import { StorageService, TransactionsService } from '../../services';
-import { CheckToken, limitUploadSize, validateUuidParams, ValidateWorkbook } from '../middleware';
+import { CheckToken, limitUploadSize, MAX_UPLOAD_SIZE, validateUuidParams, ValidateWorkbook } from '../middleware';
 
 @Controller('/transactions/:workbookId', [CheckToken, validateUuidParams, ValidateWorkbook])
 @Service()
@@ -29,8 +29,11 @@ export class TransactionsController {
     return { ...cashFlows, transactions };
   }
 
-  @Post('/importCsv', [limitUploadSize(5 * 1024 * 1024)])
-  async importCsv(@Param('workbookId') workbookId: string, @UploadedFile('trans') file: Express.Multer.File) {
+  @Post('/importCsv', [limitUploadSize(MAX_UPLOAD_SIZE)])
+  async importCsv(
+    @Param('workbookId') workbookId: string,
+    @UploadedFile('trans', { required: true }) file: Express.Multer.File
+  ) {
     const rawTransactions = await this.store_.parseTransactions(file.buffer.toString());
     return await this.import(workbookId, rawTransactions);
   }
