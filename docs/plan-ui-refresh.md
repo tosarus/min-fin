@@ -1,0 +1,190 @@
+# Plan: refresh the UI with antd
+
+Status: color and phone layout approved, 2026-12-23. Best done after [plan-hosting-and-auth.md](plan-hosting-and-auth.md), which provides a test app.
+
+## Goal
+
+Give Min-Fin a modern look by replacing MUI with [Ant Design](https://ant.design/) 6, and make it usable on a phone.
+
+- **On a computer, the layout stays the same**: header, side menu, columns and dialogs keep their places. Only the separate Transactions page goes away.
+- **On a phone, there's a new layout** for the same features.
+
+Mockup with made-up data: [Min-Fin color sketches](https://claude.ai/artifact/G2RastrYxorpPBKeGuyTm9) (private).
+
+**Not included:** new features, dark mode, or changes to calculations. The only server change is removing the Demo code.
+
+## Decisions
+
+| Topic | Decision | Why |
+|---|---|---|
+| Library | antd 6 | Supports React 19, and uses `dayjs`, which the app already has |
+| Forms | Keep Formik | The amount calculator and suggestions depend on it, so replacing it adds risk without changing the look |
+| Colors | Indigo with neutral greys | Green and red stay reserved for amounts |
+| Transactions page | Remove it from the menu | It shows the same list as the Accounts start page |
+| Demo and Dashboard | Delete, including the Demo server code | Switched off and not used |
+| Phone layout | Below 768 px wide, same app and addresses | One codebase, and it adapts when the window is resized |
+| Font | Inter, served by the app | Clear numbers that line up in columns, and no outside requests |
+| Delivery | One branch, one commit per step, deployed when complete | Avoids a half-MUI, half-antd app in production |
+
+## Look
+
+All colors live in one theme file, `src/theme.ts`, so they're easy to change.
+
+| Use | Color |
+|---|---|
+| Main color: buttons, links, selected items | Indigo `#4F46E5` |
+| Page background | `#F5F6FA` |
+| Cards, header, side menu | `#FFFFFF` |
+| Borders | `#E4E6EF` |
+| Text / secondary text | `#1F2333` / `#5B6178` |
+| Income, on track | `#15803D` |
+| Spending, over budget | `#C81E1E` |
+| Budget bar: behind on income or ahead on spending | `#F0A020` |
+
+What will look different:
+
+- **Header:** white with a thin border and a logo in the main color, instead of a solid blue bar.
+- **Content:** white cards on a light grey page, with rounded corners and even spacing.
+- **Tables:** light header row, more space between rows, and a highlight under the pointer.
+- **Amounts:** medium weight and aligned digits, instead of bold italic.
+- **Pending transactions:** a small "Pending" tag and grey row, instead of italic text.
+- **Loading:** a thin bar at the top, instead of dimming the page with large text over it.
+
+## Phone layout
+
+Today the accounts page places the side menu, a list at least 300 px wide and the transaction table next to each other, which doesn't fit on a phone.
+
+| Part | On a phone |
+|---|---|
+| Header and side menu | Tabs at the bottom: Accounts, Budgets, Settings. Logout moves to Settings. |
+| Accounts | One screen at a time: the account list first, then the account you tap, with a back button |
+| Net Worth | Tapping it opens all transactions |
+| Transaction table | A list: description, date and category on the left, amount and balance on the right. Details show when you open the transaction. |
+| Budgets | One month at a time with arrows, and the plan as three figures instead of a sentence |
+| Editors | Full screen, one column, with Save always visible at the bottom |
+
+Rules:
+
+- Everything you tap is at least 44 px high, and text in fields is at least 16 px, so iPhones don't zoom in.
+- The amount field keeps the normal keyboard. Number keyboards have no `+`, `*`, `(` or `$` on most phones, which the calculator needs.
+- The phone's back button returns to the account list, so each screen keeps its own address. `/accounts` is the list on a phone and `/transactions` shows all transactions. On a computer, `/transactions` redirects to `/accounts`.
+- Between 768 and 1100 px wide, the computer layout is used with the side menu collapsed.
+
+## Size of the work
+
+56 files use MUI, 5 of them in the unused Dashboard and Demo folders. The client is about 5,000 lines.
+
+| MUI | antd |
+|---|---|
+| `AppBar`, `Toolbar`, custom side menu | `Layout`, `Menu` |
+| `Box`, `Typography` and `sx` styles | `Flex`, `Typography`, `Card` and CSS modules |
+| `Dialog` | `Modal` |
+| `TextField` | `Input`, with labels above the field |
+| `TextField type="date"` | `DatePicker` |
+| `ToggleButtonGroup` | `Segmented` |
+| `Autocomplete` for accounts | `Select` with search and groups |
+| `Autocomplete` for tags | `Select` in tags mode |
+| `Table`, `TablePagination` | `Table` |
+| `Snackbar`, `Alert` | `notification`, `Alert` |
+| `LinearProgress`, `Backdrop` | `Spin`, thin loading bar |
+| MUI icons | `@ant-design/icons` |
+
+## Steps
+
+Each step ends with type-checks, lint, tests, a build and before/after screenshots for you to review.
+
+### 1. Preparation (small)
+
+- [ ] Delete `src/layouts/Dashboard`: unused template code that no page links to.
+- [ ] Delete Demo: `src/layouts/Demo`, its store, client and shared types, `DemoController` and `server/demo`.
+- [ ] Remove Transactions from the menu and redirect its address to Accounts. The list itself stays, because Accounts uses it.
+- [ ] Add preview data: a small development-only server with made-up accounts, transactions and budgets, so every page opens without a database or login.
+- [ ] Take "before" screenshots of every page and dialog, on computer and phone widths.
+
+### 2. Theme and page frame (medium)
+
+- [ ] Add antd, the icons, Inter and `src/theme.ts`.
+- [ ] Convert `App`, `Header`, `Navigation`, `Footer`, `LoginLogout`, `AjaxBackdrop`, `ReportSnackbar`, `Error` and the welcome and new-user pages.
+- [ ] Keep the collapsible side menu on a computer, and add the bottom tabs for phones.
+- [ ] Check that the content security policy allows antd's styles.
+
+**Your review here matters most**, because colors, font and spacing carry through to everything after it.
+
+### 3. Shared parts (medium)
+
+- [ ] `makeStyledTable` becomes a `DataTable` component. Both transaction tables and the budget list use it, so it needs the most care.
+- [ ] `EditorDialog`, `AccountSelect`, `ArrayAutocomplete`, `EditableString`, `AmountSpan`, `Title`, `FlexLink`, and the file and download buttons.
+
+`DataTable` must keep:
+
+- paging with 25, 50 or 100 rows
+- the details line under each transaction
+- clicking a row to edit it
+- the marking of pending rows
+- the header staying visible while scrolling
+
+On a phone, the same component shows the rows as a list. `EditorDialog` becomes full screen there, so all editors get it at once.
+
+### 4. Accounts and transactions (large)
+
+- [ ] Account list with groups, balances and net worth.
+- [ ] Account details, account editor and the two transaction tables.
+- [ ] Phone: separate list and account screens, with back navigation.
+- [ ] Correct misspelled labels, such as "Expence Categories" and "Beginning Balace". Only the displayed text changes, because the stored values can't change without a data migration.
+- [ ] Transaction editor. These must keep working:
+  - The amount is calculated with Enter, with the button in the field, or on Save, and the formula is copied to an empty Details field. Leaving the field never changes the text. An unfinished amount gets a red border and can't be saved.
+  - A known description fills in the category, type, and for recurring ones the amount and tags.
+  - "Save" stays disabled until the form is valid and something has changed.
+  - A tag that was typed but not confirmed is kept when you leave the field.
+
+### 5. Budgets (medium)
+
+- [ ] Month selector, summary, planning info, suggestions and the budget editor.
+- [ ] Phone: month arrows and the three-figure summary.
+- [ ] Progress bars keep the mark showing how far through the month you are. antd's `Progress` has no such mark, so our own bar stays and gets the new colors.
+
+### 6. Settings (small)
+
+- [ ] User and workbook tables, import and export, also at phone width.
+- [ ] Make clickable "Yes/No" cells look clickable: a switch for Allowed and a "Make active" button for workbooks.
+- [ ] Ask for confirmation before removing a workbook, because it deletes everything in it.
+
+### 7. Clean-up (small)
+
+- [ ] Remove `@mui/*`, `@emotion/*` and any leftover styles.
+- [ ] Update the icons and the color in `manifest.json` and `index.html`.
+- [ ] Compare the download size. Today it's 774 kB, or 246 kB compressed. If it grows by more than 20%, load Settings and Budgets only when they're opened.
+- [ ] Run `yarn audit` in the codespace.
+
+## Checks before release
+
+Automated:
+
+- [ ] All existing tests pass.
+- [ ] New tests for `DataTable` paging and row clicks, and for the transaction editor's calculator, suggestions and "Save" rules.
+
+By hand on the test app, with a copy of real data, **on a computer and on your phone**:
+
+- [ ] Every page shows the same numbers as its "before" screenshot, and on a computer the same columns.
+- [ ] Nothing scrolls sideways at 360 px wide, and the back button works as expected.
+- [ ] Add, edit and delete a transaction, a budget and an account.
+- [ ] Enter `3x$12.99` and `$1,200+50` as amounts.
+- [ ] Use the transaction editor with the keyboard only.
+- [ ] Scroll and page through an account with many transactions.
+- [ ] Import a CSV, export the transactions and switch workbooks.
+
+**Going back:** nothing in the database changes, so redeploying the previous version is enough.
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| A form behaves differently in a small way | Keep Formik, add editor tests before converting it |
+| The date moves by a day | Keep dates as `YYYY-MM-DD` text and convert only inside the date field; add a test |
+| The look isn't what you expected | Review after step 2, before most of the work |
+| Phone and computer versions drift apart | They share the same components and data. Only the arrangement differs. |
+| The branch falls behind `master` | Avoid other client changes meanwhile, or merge `master` in regularly |
+
+## Later, not part of this plan
+
+A Transactions page that is useful on its own, with search and filters by date, account, category and tag. These could also be added to the Accounts start page.

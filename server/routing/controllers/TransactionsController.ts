@@ -2,9 +2,16 @@ import { Service } from 'typedi';
 import { Transaction, ImportTransaction } from '@shared/types';
 import { Body, Controller, Delete, Get, Param, Post, UploadedFile } from '@tosarus/routing-express';
 import { StorageService, TransactionsService } from '../../services';
-import { CheckToken, limitUploadSize, MAX_UPLOAD_SIZE, validateUuidParams, ValidateWorkbook } from '../middleware';
+import {
+  CheckToken,
+  limitUploadSize,
+  MAX_UPLOAD_SIZE,
+  RequireAllowed,
+  validateUuidParams,
+  ValidateWorkbook,
+} from '../middleware';
 
-@Controller('/transactions/:workbookId', [CheckToken, validateUuidParams, ValidateWorkbook])
+@Controller('/transactions/:workbookId', [CheckToken, RequireAllowed, validateUuidParams, ValidateWorkbook])
 @Service()
 export class TransactionsController {
   constructor(

@@ -1,6 +1,6 @@
-import axios from 'axios';
 import { expressjwt, GetVerificationKey, Request } from 'express-jwt';
 import jwksRsa from 'jwks-rsa';
+import { AppError } from '../errors';
 import { AuthConfig } from './config';
 import { AuthUser } from './types';
 
@@ -10,10 +10,13 @@ export const getEmailFromRequest = (config: AuthConfig, req: Request) => {
 };
 
 export const fetchAuthUser = async (config: AuthConfig, req: Request) => {
-  const res = await axios.get<AuthUser>(`${config.domain}userinfo`, {
+  const res = await fetch(`${config.domain}userinfo`, {
     headers: { Authorization: req.headers.authorization || '' },
   });
-  return res.data;
+  if (!res.ok) {
+    throw new AppError(res.status, `Can't load the user profile: ${res.status} ${res.statusText}`);
+  }
+  return (await res.json()) as AuthUser;
 };
 
 export const checkToken = (config: AuthConfig) => {

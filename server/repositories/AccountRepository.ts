@@ -1,5 +1,6 @@
 import { centsToStr, strToCents } from '@shared/calcs';
 import { Account, AccountType } from '@shared/types';
+import { AppError } from '../errors';
 import { AbstractRepository } from './AbstractRepository';
 
 type DbAccount = {
@@ -68,12 +69,21 @@ where workbook_id = $1 and id = $2
 returning *`,
       values: [workbookId, id, name, type, balance && strToCents(balance)],
     });
+    if (rows.length === 0) {
+      throw AppError.notFound(`account ${id} not found for workbook ${workbookId}`);
+    }
     return convertAccount(rows[0]);
   }
 
-  async remove(workbookId: string, id: string) {
+  /** Deletes the account unless a transaction, cash flow or budget still refers to it. */
+  async removeIfUnused(workbookId: string, id: string) {
     await this.qm().query({
-      text: 'delete from accounts where workbook_id = $1 and id = $2',
+      text: `
+delete from accounts acc
+where workbook_id = $1 and id = $2
+  and not exists (select 1 from transactions where acc.id in (account_from_id, account_to_id))
+  and not exists (select 1 from cash_flows where acc.id in (account_id, other_account_id))
+  and not exists (select 1 from budget_accounts where account_id = acc.id)`,
       values: [workbookId, id],
     });
   }

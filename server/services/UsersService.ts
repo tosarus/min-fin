@@ -19,6 +19,13 @@ export class UsersService extends BaseService {
     return (await repository.findByEmail(email)) || (await repository.create(await creator(email)));
   }
 
+  async checkAllowed(email: string) {
+    const user = await this.resolve(UserRepository).findByEmail(email);
+    if (!user?.allowed) {
+      throw AppError.forbidden("Your account isn't approved yet");
+    }
+  }
+
   async list(email: string) {
     const repository = this.resolve(UserRepository);
     return isAdmin(email) ? await repository.getAll() : [await repository.findByEmail(email)];

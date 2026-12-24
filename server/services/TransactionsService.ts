@@ -2,7 +2,7 @@ import { Service } from 'typedi';
 import { buildCashFlows, centsToStr, getMinDate, updateAccounts } from '@shared/calcs';
 import { Account, CashFlowId, getAssetAccountTypes, Transaction, WorldUpdate } from '@shared/types';
 import { AppError } from '../errors';
-import { AccountRepository, CashFlowRepository, TransactionRepository } from '../repositories';
+import { AccountRepository, CashFlowRepository, TransactionRepository, WorkbookRepository } from '../repositories';
 import { BaseService } from './BaseService';
 import { InTransaction } from './InTransaction';
 
@@ -26,6 +26,7 @@ export class TransactionsService extends BaseService {
       throw AppError.badRequest('Save transaction: should have from and to accounts, and amount');
     }
 
+    await this.lockBalances(workbookId);
     const transactionRepo = this.resolve(TransactionRepository);
 
     const oldTrans = trans.id ? [await transactionRepo.getById(workbookId, trans.id)] : [];
@@ -40,6 +41,7 @@ export class TransactionsService extends BaseService {
 
   @InTransaction()
   async processRemoval(workbookId: string, transId: string): Promise<WorldUpdate> {
+    await this.lockBalances(workbookId);
     const transactionRepo = this.resolve(TransactionRepository);
 
     const oldTrans = await transactionRepo.getById(workbookId, transId);
@@ -56,9 +58,18 @@ export class TransactionsService extends BaseService {
    */
   @InTransaction()
   async generateCashFlows(workbookId: string): Promise<WorldUpdate> {
+    await this.lockBalances(workbookId);
     const transactionRepo = this.resolve(TransactionRepository);
     const transList = await transactionRepo.getAll(workbookId);
     return await this.updateAccounts(workbookId, transList, [], true);
+  }
+
+  /**
+   * Balances are read, changed and written back, so changes to one workbook have to run one by one.
+   * Call it before reading anything the new balances depend on.
+   */
+  private lockBalances(workbookId: string) {
+    return this.resolve(WorkbookRepository).lock(workbookId);
   }
 
   private async updateAccounts(
@@ -85,7 +96,8 @@ export class TransactionsService extends BaseService {
     const updatedIds = resetBalances ? accountIds : changedIds;
     const accounts = [] as Account[];
     for (const acc of assetAccounts.filter((acc) => updatedIds.has(acc.id))) {
-      accounts.push(await accountRepo.update(workbookId, acc));
+      // only the balance, the name or type may have been changed meanwhile
+      accounts.push(await accountRepo.update(workbookId, { id: acc.id, balance: acc.balance }));
     }
 
     const updatedFlows = new Set<string>();

@@ -31,6 +31,13 @@ export async function createDb(config: Configuration): Promise<string> {
   }
 
   _pool = new Pool(dbConfig);
+  // Without these listeners a lost connection stops the whole server.
+  // The pool drops such a connection by itself and opens a new one when needed.
+  _pool.on('connect', (client) => {
+    client.on('error', (err) => console.error(`Database connection lost: ${err.message}`));
+  });
+  // idle connections are reported here once more, already logged above
+  _pool.on('error', () => {});
   const { rows } = await _pool.query<DbInfo>('select now() as now, current_database() as db');
   return `${rows[0].db} at ${rows[0].now}`;
 }

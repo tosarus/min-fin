@@ -1,0 +1,24 @@
+# Runs the same checks as by hand, on every push. Results: the Actions tab on GitHub.
+name: Checks
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+      # fails when yarn.lock doesn't match package.json
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      - run: yarn test
+      # includes the type checks
+      - run: yarn build

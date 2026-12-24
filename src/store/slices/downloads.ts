@@ -11,13 +11,16 @@ const initialState = {
 const {
   name,
   reducer: downloads,
-  actions: { exportTransactionsDone },
+  actions: { exportTransactionsDone, clearExportedTransactions },
 } = createSlice({
   name: 'downloads',
   initialState: initialState,
   reducers: {
     exportTransactionsDone(state, { payload: transactions }: PayloadAction<ImportTransaction[]>) {
       state.transactions = transactions;
+    },
+    clearExportedTransactions(state) {
+      state.transactions = null;
     },
   },
 });
@@ -26,7 +29,7 @@ const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
     *exportTransactions({ payload: id }: PayloadAction<string>) {
-      yield callPrivate(exportTransactionsDone, 'Importing transactions', (auth) => new TransactionClient(auth).export(id));
+      yield callPrivate(exportTransactionsDone, 'Exporting transactions', (auth) => new TransactionClient(auth).export(id));
     },
   },
   sagaType: SagaType.TakeLatest,
@@ -43,7 +46,7 @@ function selectors<Store extends { downloads: typeof initialState }>() {
 }
 
 export default {
-  actions,
+  actions: { ...actions, clearExportedTransactions },
   reducer,
   saga,
   selectors,

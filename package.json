@@ -31,7 +31,6 @@
   "dependencies": {
     "@fast-csv/parse": "^5.0.5",
     "@tosarus/routing-express": "0.8.0",
-    "axios": "^1.21.0",
     "body-parser": "^2.4.0",
     "compression": "^1.8.2",
     "currency.js": "^2.0.4",

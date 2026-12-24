@@ -2,9 +2,9 @@ import { Service } from 'typedi';
 import { Workbook } from '@shared/types';
 import { Body, Controller, Delete, Get, Param, Post } from '@tosarus/routing-express';
 import { WorkbooksService } from '../../services';
-import { CheckToken, Email, validateUuidParams } from '../middleware';
+import { CheckToken, Email, RequireAllowed, validateUuidParams } from '../middleware';
 
-@Controller('/workbooks', [CheckToken])
+@Controller('/workbooks', [CheckToken, RequireAllowed])
 @Service()
 export class WorkbooksController {
   constructor(private workbooks_: WorkbooksService) {}

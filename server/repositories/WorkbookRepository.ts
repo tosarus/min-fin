@@ -22,6 +22,14 @@ export class WorkbookRepository extends AbstractRepository {
     throw AppError.notFound(`no workbook ${id} for the user ${email}`);
   }
 
+  /** Makes other transactions that lock the same workbook wait until the current one ends. */
+  async lock(id: string) {
+    await this.qm().query({
+      text: 'select id from workbooks where id = $1 for update',
+      values: [id],
+    });
+  }
+
   async findActive(email: string): Promise<Workbook | null> {
     const { rows } = await this.qm().query<Workbook>({
       text: `

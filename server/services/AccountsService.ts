@@ -1,8 +1,9 @@
 import { Service } from 'typedi';
 import { Account, AccountType, getPublicAccountTypes, WorldUpdate } from '@shared/types';
 import { AppError } from '../errors';
-import { AccountRepository, TransactionRepository } from '../repositories';
+import { AccountRepository, WorkbookRepository } from '../repositories';
 import { BaseService } from './BaseService';
+import { InTransaction } from './InTransaction';
 
 @Service()
 export class AccountsService extends BaseService {
@@ -30,25 +31,18 @@ export class AccountsService extends BaseService {
     }
   }
 
-  async removeIfEmpty(workbookId: string, id: string) {
-    const accountRepo = this.resolve(AccountRepository);
-    const transactionRepo = this.resolve(TransactionRepository);
-
-    const trans = await transactionRepo.findByAccountId(workbookId, id);
-    if (trans.length !== 0) {
-      return;
-    }
-
-    await accountRepo.remove(workbookId, id);
-  }
-
+  /**
+   * Marks the account as removed, which hides it. It's only deleted when nothing refers to it,
+   * otherwise it's kept for its transactions.
+   */
+  @InTransaction()
   async remove(workbookId: string, id: string): Promise<WorldUpdate> {
+    // a transaction saved at the same moment has to be either finished or not started
+    await this.resolve(WorkbookRepository).lock(workbookId);
+
     const accountRepo = this.resolve(AccountRepository);
     const updated = await accountRepo.update(workbookId, { id, type: AccountType.Removed });
-    // running async, removed accounts are not shown, but used if transactions exist, so
-    // if no transactions => account removal will be pick up on next resync
-    // else (if transactions present) => no action
-    this.removeIfEmpty(workbookId, id).catch(console.log);
+    await accountRepo.removeIfUnused(workbookId, id);
     return { accounts: [updated] };
   }
 }

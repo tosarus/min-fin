@@ -15,10 +15,14 @@ const SectionTitle = (props: TypographyProps) => {
   return <Typography variant="h5" my={1} mx={0} {...props} />;
 };
 
+const Workbooks = () => {
+  const renderWorkbooks = useDispatchedRender(Selectors.workbooks, Actions.listWorkbooks);
+  return renderWorkbooks((workbooks) => <WorkbookListTable workbooks={workbooks} />);
+};
+
 export const Settings = () => {
   const profile = useSelector(Selectors.profile);
   const renderUserList = useDispatchedRender(Selectors.userList, Actions.loadUserList, (list) => list.length == 0);
-  const renderWorkbooks = useDispatchedRender(Selectors.workbooks, Actions.listWorkbooks);
   const isAdmin = profile?.is_admin ?? false;
   const fullContent = profile?.allowed ?? false;
 
@@ -34,9 +38,7 @@ export const Settings = () => {
       {fullContent && (
         <>
           <SectionTitle>Workbooks</SectionTitle>
-          {renderWorkbooks((workbooks) => (
-            <WorkbookListTable workbooks={workbooks} />
-          ))}
+          <Workbooks />
           <Separator />
           <SectionTitle>Transactions</SectionTitle>
           <TransactionManager />

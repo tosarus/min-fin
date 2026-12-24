@@ -2,7 +2,7 @@ import { Service } from 'typedi';
 import { isValidMonth, previousMonth } from '@shared/calcs';
 import { AccountType, BudgetAccount, WorldUpdate } from '@shared/types';
 import { AppError } from '../errors';
-import { BudgetRepository } from '../repositories';
+import { BudgetRepository, WorkbookRepository } from '../repositories';
 import { BaseService } from './BaseService';
 import { InTransaction } from './InTransaction';
 
@@ -12,20 +12,29 @@ export class BudgetsService extends BaseService {
     return this.resolve(BudgetRepository).getAll(workbookId);
   }
 
+  /**
+   * Adds the budgets of the previous month, except for accounts that already have one.
+   * Returns all budgets of the month.
+   */
   @InTransaction()
   async copyFromPrevious(workbookId: string, type: AccountType, month: string): Promise<WorldUpdate> {
     if (!isValidMonth(month)) {
       throw AppError.badRequest('CopyFromPrevious: wrong month format');
     }
 
-    const repo = this.resolve(BudgetRepository);
-    const prevMonth = previousMonth(month);
+    // a double click sends two copies, the second one has to see the budgets added by the first
+    await this.resolve(WorkbookRepository).lock(workbookId);
 
-    const previous = await repo.getAllByMonth(workbookId, type, prevMonth);
-    const budgets = [] as BudgetAccount[];
+    const repo = this.resolve(BudgetRepository);
+    const budgets = await repo.getAllByMonth(workbookId, type, month);
+    const planned = new Set(budgets.map((budget) => budget.account_id));
+
+    const previous = await repo.getAllByMonth(workbookId, type, previousMonth(month));
     for (const budget of previous) {
-      budget.month = month;
-      budgets.push(await repo.create(workbookId, budget));
+      if (!planned.has(budget.account_id)) {
+        planned.add(budget.account_id);
+        budgets.push(await repo.create(workbookId, { ...budget, month }));
+      }
     }
     return { budgets };
   }

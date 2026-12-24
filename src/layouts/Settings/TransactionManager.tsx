@@ -52,6 +52,7 @@ export const TransactionManager = () => {
         sx={sxProps}
         onClick={handleExport}
         target={Selectors.exportedTransactions}
+        onDownloaded={() => dispatch(Actions.clearExportedTransactions())}
         filename="transactions.json">
         Export Transactions
       </DownloadButton>

@@ -49,14 +49,6 @@ export class TransactionRepository extends AbstractRepository {
     return convertTransaction(rows[0]);
   }
 
-  async findByAccountId(workbookId: string, accountId: string): Promise<Transaction[]> {
-    const { rows } = await this.qm().query<DbTransaction>({
-      text: 'select * from transactions where workbook_id = $1 and (account_from_id = $2 or account_to_id = $2)',
-      values: [workbookId, accountId],
-    });
-    return rows.map(convertTransaction);
-  }
-
   async create(workbookId: string, trans: Partial<Transaction>): Promise<Transaction> {
     const { date, type, description, detail, amount, account_from, account_to, pending, recurring, tag } = trans;
     const { rows } = await this.qm().query<DbTransaction>({

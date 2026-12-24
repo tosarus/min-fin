@@ -6,6 +6,7 @@ import { createDb } from './db';
 vi.mock('node-pg-migrate', () => ({ default: vi.fn() }));
 vi.mock('pg', () => ({
   Pool: class {
+    on = () => this;
     query = async () => ({ rows: [{ db: 'test', now: 'now' }] });
   },
 }));
