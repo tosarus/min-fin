@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status: color and phone layout approved, 2026-12-23. Best done after [plan-hosting-and-auth.md](plan-hosting-and-auth.md), which provides a test app.
+Status: color and phone layout approved, 2026-12-23. Best done after [plan-hosting-and-auth.md](plan-hosting-and-auth.md), so that Heroku with the old design stays as a fallback.
 
 ## Goal
 
@@ -163,7 +163,7 @@ Automated:
 - [ ] All existing tests pass.
 - [ ] New tests for `DataTable` paging and row clicks, and for the transaction editor's calculator, suggestions and "Save" rules.
 
-By hand on the test app, with a copy of real data, **on a computer and on your phone**:
+By hand on Render, **on a computer and on your phone**:
 
 - [ ] Every page shows the same numbers as its "before" screenshot, and on a computer the same columns.
 - [ ] Nothing scrolls sideways at 360 px wide, and the back button works as expected.

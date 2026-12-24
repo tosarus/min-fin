@@ -12,8 +12,8 @@ import { handleErrors } from './routing/middleware';
 const createApp = (config: Configuration) => {
   const app = express();
 
-  // one proxy hop (Heroku router) — needed for express-rate-limit to see real client IPs
-  app.set('trust proxy', 1);
+  // needed for express-rate-limit to see real client IPs
+  app.set('trust proxy', config.server.trustProxy);
 
   app.use(
     compression({

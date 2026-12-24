@@ -8,12 +8,8 @@ export class PublicController {
 
   @Get('/version')
   getVersion() {
-    const releaseVersion = process.env.HEROKU_RELEASE_VERSION || 'dev';
-    const buildCommit = process.env.HEROKU_BUILD_COMMIT;
-    if (buildCommit) {
-      return releaseVersion + '.' + buildCommit.substring(0, 8);
-    } else {
-      return releaseVersion;
-    }
+    const { RENDER_GIT_COMMIT, HEROKU_RELEASE_VERSION, HEROKU_BUILD_COMMIT } = process.env;
+    const commit = (RENDER_GIT_COMMIT || HEROKU_BUILD_COMMIT)?.substring(0, 8);
+    return [HEROKU_RELEASE_VERSION, commit].filter(Boolean).join('.') || 'dev';
   }
 }
