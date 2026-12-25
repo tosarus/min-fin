@@ -2,7 +2,7 @@ import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Workbook, WorldUpdate } from '../../types';
 import { WorkbooksClient } from '../clients';
-import { callPrivate } from '../sagaCallers';
+import { callApi } from '../sagaCallers';
 import { applyWorldUpdate } from './actions';
 
 const initialState = null as Workbook[] | null;
@@ -75,16 +75,16 @@ const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
     *listWorkbooks() {
-      yield callPrivate(listWorkbooksDone, 'Loading workbook list', (auth) => new WorkbooksClient(auth).list());
+      yield callApi(listWorkbooksDone, 'Loading workbook list', () => new WorkbooksClient().list());
     },
     *getActiveWorkbook() {
-      yield callPrivate(getActiveWorkbookDone, 'Loading active workbook', (auth) => new WorkbooksClient(auth).getActive());
+      yield callApi(getActiveWorkbookDone, 'Loading active workbook', () => new WorkbooksClient().getActive());
     },
     *saveWorkbook({ payload: workbook }: PayloadAction<Partial<Workbook>>) {
-      yield callPrivate(saveWorkbookDone, 'Saving workbook', (auth) => new WorkbooksClient(auth).save(workbook));
+      yield callApi(saveWorkbookDone, 'Saving workbook', () => new WorkbooksClient().save(workbook));
     },
     *removeWorkbook({ payload: id }: PayloadAction<string>) {
-      yield callPrivate(removeWorkbookDone, 'Removing workbook', (auth) => new WorkbooksClient(auth).remove(id));
+      yield callApi(removeWorkbookDone, 'Removing workbook', () => new WorkbooksClient().remove(id));
     },
   },
   sagaType: SagaType.TakeLatest,

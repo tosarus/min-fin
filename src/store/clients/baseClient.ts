@@ -13,6 +13,16 @@ async function errorMessage(response: Response): Promise<string> {
   return body || `[${response.status} - ${response.statusText}]`;
 }
 
+/** An error reply of the API, 401 means that nobody is signed in. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
 export abstract class BaseClient {
   protected async getJson<T>(url: string): Promise<T> {
     const response = await this.sendRequest(url);
@@ -47,20 +57,15 @@ export abstract class BaseClient {
     return (await response.json()) as TRet;
   }
 
-  protected abstract createHeaders(): Promise<Headers>;
-
   private async sendRequest(url: string, body?: string | FormData, method?: string) {
-    const headers = await this.createHeaders();
-    if (body && typeof body === 'string') {
-      headers.append('Content-Type', 'application/json');
-    }
+    // the browser adds the session cookie by itself
     const response = await fetch(url, {
       method: method || (body ? 'post' : 'get'),
-      headers,
+      headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
       body: body,
     });
     if (!response.ok) {
-      throw new Error(await errorMessage(response));
+      throw new ApiError(response.status, await errorMessage(response));
     }
     return response;
   }

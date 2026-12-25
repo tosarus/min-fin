@@ -1,49 +1,33 @@
 import React, { useEffect, useReducer, useState } from 'react';
-import { UsersClient } from '../store';
-import { Auth, AuthOptions } from './Auth';
+import { ApiError, UsersClient } from '../store';
 import { authDone, authError, initialState, reducer } from './AuthState';
-import { hasAuthParams } from './utils';
 
-const AuthContext = React.createContext({ auth: new Auth(), ...initialState });
+const AuthContext = React.createContext(initialState);
 export const useAuth = () => React.useContext(AuthContext);
 
-interface AuthProviderProps extends AuthOptions {
-  children: React.ReactNode;
-  onRedirectCallback?: (returnUrl?: string) => void;
-}
+// the server opens /?login=failed when Google's answer can't be accepted
+const isLoginFailed = () => new URLSearchParams(window.location.search).get('login') === 'failed';
 
-const defaultOnRedirectCallback = (returnUrl?: string): void => {
-  window.history.replaceState({}, document.title, returnUrl || window.location.pathname);
-};
-
-export const AuthProvider = ({ children, onRedirectCallback = defaultOnRedirectCallback, ...opts }: AuthProviderProps) => {
-  const [auth] = useState(() => new Auth(opts));
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const [loginFailed] = useState(isLoginFailed);
   const [state, dispatch] = useReducer(reducer, initialState);
 
   useEffect(() => {
-    const authenticate = async (): Promise<void> => {
-      if (hasAuthParams()) {
-        const { appState } = await auth.handleRedirect();
-        onRedirectCallback(appState?.returnTo);
-      } else {
-        await auth.checkSession();
-      }
-      let world;
-      if (await auth.isAuthenticated()) {
-        world = await new UsersClient(auth).authenticate();
-      }
-      dispatch(authDone(world));
-    };
-    authenticate().catch((error: Error) => dispatch(authError(error)));
-  }, [auth, dispatch, onRedirectCallback]);
+    if (loginFailed) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    new UsersClient()
+      .authenticate()
+      .then((world) => dispatch(authDone(world)))
+      .catch((error: Error) => {
+        const signedOut = error instanceof ApiError && error.status === 401;
+        if (signedOut && loginFailed) {
+          dispatch(authError(new Error('Sign-in failed. Please try again.')));
+        } else {
+          dispatch(signedOut ? authDone() : authError(error));
+        }
+      });
+  }, [loginFailed]);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        auth,
-        ...state,
-      }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
 };

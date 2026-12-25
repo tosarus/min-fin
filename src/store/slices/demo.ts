@@ -2,7 +2,7 @@ import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { WeatherForecast, CsvTrans } from '../../types';
 import { ForecastClient, TransClient } from '../clients';
-import { callPublic, callPrivate } from '../sagaCallers';
+import { callApi } from '../sagaCallers';
 
 type DemoState = {
   forecast: WeatherForecast[] | null;
@@ -31,10 +31,10 @@ const { actions, saga } = createSliceSaga({
   name,
   caseSagas: {
     *loadDemoForecast() {
-      yield callPublic(loadDemoForecastDone, 'Loading demo forecast', () => new ForecastClient().load());
+      yield callApi(loadDemoForecastDone, 'Loading demo forecast', () => new ForecastClient().load());
     },
     *loadDemoTransactions() {
-      yield callPrivate(loadDemoTransactionsDone, 'Loading demo transactions', (auth) => new TransClient(auth).load());
+      yield callApi(loadDemoTransactionsDone, 'Loading demo transactions', () => new TransClient().load());
     },
   },
   sagaType: SagaType.TakeLatest,

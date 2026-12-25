@@ -17,6 +17,10 @@ export class AppError extends HttpError {
     return new AppError(400, message);
   }
 
+  static unauthorized(message: string) {
+    return new AppError(401, message);
+  }
+
   static forbidden(message: string) {
     return new AppError(403, message);
   }

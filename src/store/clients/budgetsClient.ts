@@ -1,7 +1,7 @@
 import { AccountType, BudgetAccount, WorldUpdate } from '../../types';
-import { PrivateClient } from './privateClient';
+import { BaseClient } from './baseClient';
 
-export class BudgetsClient extends PrivateClient {
+export class BudgetsClient extends BaseClient {
   list(workbookId: string): Promise<BudgetAccount[]> {
     return this.getJson(`/api/budgets/${workbookId}`);
   }
@@ -15,6 +15,6 @@ export class BudgetsClient extends PrivateClient {
   }
 
   copyFromPrevious(workbookId: string, type: AccountType, month: string): Promise<WorldUpdate> {
-    return this.getJson(`/api/budgets/${workbookId}/copy/${type}/${month}`);
+    return this.postJson(`/api/budgets/${workbookId}/copy/${type}/${month}`, {});
   }
 }

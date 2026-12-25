@@ -33,7 +33,7 @@ describe('handleErrors', () => {
     expect(json).toHaveBeenCalledWith({ message: 'no workbook' });
   });
 
-  it('reads express-jwt-style status/statusCode', () => {
+  it('reads body-parser-style status/statusCode', () => {
     const { status } = run({ status: 401, message: 'jwt expired' });
     expect(status).toHaveBeenCalledWith(401);
   });

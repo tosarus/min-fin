@@ -18,9 +18,7 @@ GitHub runs lint, tests and the build on every push, see `.github/workflows/chec
 
 ### Deployment
 
-[Heroku][3]. To push changes:
-
-> git push heroku master
+Moving from [Heroku][3], which runs the `old-host` branch, to Render, which will run `master`. See [the plan](docs/plan-hosting-and-auth.md).
 
 ### Database
 
@@ -34,9 +32,13 @@ Pending migrations run on every server start. Add `RUN_MIGRATIONS=skip` to .env 
 
 ### Authentication
 
-[Auth0][4]. Get settings as:
+Sign-in with [Google][4]. The session is a signed cookie that lasts 30 days. Settings, in .env for local work:
 
-> heroku config | grep AUTH0
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the OAuth client in Google Cloud. Its redirect addresses must include `http://localhost:3000/api/auth/callback`.
+- `SESSION_SECRET`: random text of at least 32 characters, e.g. from `openssl rand -base64 32`. Changing it signs everyone out.
+- `APP_URL`: the address of the app. Leave it unset locally, where it defaults to `http://localhost:3000`, and on Render, unless the app has its own domain there.
+
+New users can sign in, but see no data until an admin allows them in Settings.
 
 ### Known limitations
 
@@ -51,4 +53,4 @@ Pending migrations run on every server start. Add `RUN_MIGRATIONS=skip` to .env 
 
 [1]: https://vitejs.dev/
 [3]: https://www.heroku.com/
-[4]: https://auth0.com/
+[4]: https://console.cloud.google.com/auth/clients

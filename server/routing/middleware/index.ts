@@ -1,4 +1,5 @@
-export * from './CheckToken';
+export * from './CheckOrigin';
+export * from './CheckSession';
 export * from './Email';
 export * from './HandleErrors';
 export * from './LimitUploadSize';

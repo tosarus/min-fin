@@ -1,8 +1,8 @@
 import { ErrorRequestHandler } from 'express';
 
 // Single terminal handler for every API error: controller actions (forwarded by
-// routing-express, see makeRouter) and the middleware chain (CheckToken,
-// ValidateWorkbook, express-jwt). Maps AppError.httpCode / express-jwt's status
+// routing-express, see makeRouter) and the middleware chain (CheckSession,
+// ValidateWorkbook, body-parser). Maps AppError.httpCode / body-parser's status
 // to the response code and returns a `{ message }` body the client can surface.
 // 5xx details (e.g. database errors) are logged but never sent to the client.
 export const handleErrors: ErrorRequestHandler = (err, _req, res, next) => {

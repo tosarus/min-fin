@@ -16,9 +16,6 @@ export type Configuration = {
   morgan: {
     format: string;
   };
-  helmet: {
-    cspDirectives: { [x: string]: any };
-  };
   bodyParser: {
     json: { [x: string]: any };
   };
@@ -48,6 +45,40 @@ const readTrustProxy = () => {
   return count;
 };
 
+const readRequired = (name: string) => {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(`${name} is not set, see Authentication in README.md`);
+  }
+  return value;
+};
+
+const MIN_SECRET_LENGTH = 32;
+
+// URL also parses 'localhost:3000', as the scheme 'localhost:' with the origin 'null'
+const isWebAddress = (value: string) => URL.canParse(value) && ['http:', 'https:'].includes(new URL(value).protocol);
+
+const readAuth = (isProd: boolean): AuthConfig => {
+  // Render sets RENDER_EXTERNAL_URL, so APP_URL is only needed with an own domain
+  const appUrl = process.env.APP_URL?.trim() || process.env.RENDER_EXTERNAL_URL;
+  if (!appUrl && isProd) {
+    throw new Error('APP_URL is not set, see Authentication in README.md');
+  }
+  if (appUrl && !isWebAddress(appUrl)) {
+    throw new Error(`APP_URL should be a full address like https://min-fin.example.com, but is "${appUrl}"`);
+  }
+  const sessionSecret = readRequired('SESSION_SECRET');
+  if (sessionSecret.length < MIN_SECRET_LENGTH) {
+    throw new Error(`SESSION_SECRET should have at least ${MIN_SECRET_LENGTH} characters`);
+  }
+  return {
+    appUrl: new URL(appUrl || 'http://localhost:3000').origin,
+    clientId: readRequired('GOOGLE_CLIENT_ID'),
+    clientSecret: readRequired('GOOGLE_CLIENT_SECRET'),
+    sessionSecret,
+  };
+};
+
 const createConfig = (): Configuration => {
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
@@ -61,23 +92,11 @@ const createConfig = (): Configuration => {
   // express morgan, LOG_FORMAT takes a morgan format such as ':remote-addr :method :url :status'
   const morganFormat = process.env.LOG_FORMAT || (isProd ? 'tiny' : 'dev');
 
-  // Auth configuration
-  const authDomain = process.env.AUTH0_DOMAIN || '';
-  const authAudience = process.env.AUTH0_AUDIENCE || '';
-
   // admin list
   const adminList = (process.env.ADMIN_INIT_LIST || '').split(';');
 
   // web client root
   const clientRoot = '../build';
-
-  // express helmet
-  const helmetCspDirectives = {
-    'connect-src': ["'self'", authDomain],
-    'child-src': [authDomain],
-    // Auth0 profile pictures come from gravatar or the identity provider (Google)
-    'img-src': ["'self'", 'data:', 'https://s.gravatar.com', 'https://*.wp.com', 'https://lh3.googleusercontent.com'],
-  };
 
   // express body parser
   const bodyParserJson = {
@@ -100,11 +119,10 @@ const createConfig = (): Configuration => {
   return {
     isProd,
     admins: adminList,
-    auth: { audience: authAudience, domain: authDomain },
+    auth: readAuth(isProd),
     client: { root: clientRoot },
     server: { port, trustProxy: readTrustProxy() },
     morgan: { format: morganFormat },
-    helmet: { cspDirectives: helmetCspDirectives },
     bodyParser: { json: bodyParserJson },
     pg: { database: pgDatabase, ssl: pgSsl },
     migrations: { enabled: migrationsEnabled, table: migrationsTable, folder: migrationsFolder },

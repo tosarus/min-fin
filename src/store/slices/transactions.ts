@@ -2,7 +2,7 @@ import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { CashFlow, ImportTransaction, Transaction, WorldUpdate } from '../../types';
 import { TransactionClient } from '../clients';
-import { callPrivate } from '../sagaCallers';
+import { callApi } from '../sagaCallers';
 import { applyWorldUpdate } from './actions';
 
 const initialState = {
@@ -44,29 +44,21 @@ const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
     *updateCashFlows({ payload: id }: PayloadAction<string>) {
-      yield callPrivate(applyWorldUpdate, 'Updating cash flows', (auth) => new TransactionClient(auth).updateCashFlows(id));
+      yield callApi(applyWorldUpdate, 'Updating cash flows', () => new TransactionClient().updateCashFlows(id));
     },
     *saveTransaction({
       payload: { workbookId, trans },
     }: PayloadAction<{ workbookId: string; trans: Partial<Transaction> }>) {
-      yield callPrivate(applyWorldUpdate, 'Saving transaction', (auth) =>
-        new TransactionClient(auth).save(workbookId, trans)
-      );
+      yield callApi(applyWorldUpdate, 'Saving transaction', () => new TransactionClient().save(workbookId, trans));
     },
     *removeTransaction({ payload: { workbookId, id } }: PayloadAction<{ workbookId: string; id: string }>) {
-      yield callPrivate(applyWorldUpdate, 'Removing transaction', (auth) =>
-        new TransactionClient(auth).remove(workbookId, id)
-      );
+      yield callApi(applyWorldUpdate, 'Removing transaction', () => new TransactionClient().remove(workbookId, id));
     },
     *importTransactionsCsv({ payload: { workbookId, file } }: PayloadAction<{ workbookId: string; file: File }>) {
-      yield callPrivate(applyWorldUpdate, 'Importing transactions', (auth) =>
-        new TransactionClient(auth).importCsv(workbookId, file)
-      );
+      yield callApi(applyWorldUpdate, 'Importing transactions', () => new TransactionClient().importCsv(workbookId, file));
     },
     *importTransactions({ payload: { workbookId, raw } }: PayloadAction<{ workbookId: string; raw: ImportTransaction[] }>) {
-      yield callPrivate(applyWorldUpdate, 'Importing transactions', (auth) =>
-        new TransactionClient(auth).import(workbookId, raw)
-      );
+      yield callApi(applyWorldUpdate, 'Importing transactions', () => new TransactionClient().import(workbookId, raw));
     },
   },
   sagaType: SagaType.TakeLatest,

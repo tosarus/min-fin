@@ -1,6 +1,6 @@
 # Plan: move to Render and replace Auth0
 
-Status: in progress. A1 is done, 2026-12-24. The UI work has its own plan: [plan-ui-refresh.md](plan-ui-refresh.md).
+Status: in progress, 2026-12-24. The code for both parts is written. Next: B1 and a local test on `fixes`, then merge, then A2, A3 and A4. The UI work has its own plan: [plan-ui-refresh.md](plan-ui-refresh.md).
 
 ## Goal
 
@@ -13,7 +13,7 @@ Status: in progress. A1 is done, 2026-12-24. The UI work has its own plan: [plan
 | Topic | Decision | Why |
 |---|---|---|
 | Host | Render | Closest to how Heroku works, so little has to change |
-| Order | Hosting first, then sign-in | If the new login fails on Render, Heroku still works |
+| Order | Sign-in first, then hosting | Render never needs Auth0. If the new login fails there, Heroku still works with the old one. |
 | Overlap | Heroku keeps running from the `old-host` branch, with its own database | A fallback without time pressure. The data may differ. |
 | Login | Google only, handled by our server | There is one real user, and we don't want to store passwords |
 | Session | Signed cookie, 30 days | No session table, so no schema change |
@@ -36,12 +36,12 @@ Status: in progress. A1 is done, 2026-12-24. The UI work has its own plan: [plan
 
 | File | Change |
 |---|---|
-| `server/config.ts`, `server/app.ts` | Read the number of proxies from `TRUST_PROXY` (default 1, as on Heroku). A wrong number breaks rate limiting, and later the secure login cookie. |
+| `server/config.ts`, `server/app.ts` | Read the number of proxies from `TRUST_PROXY` (default 1, as on Heroku). A wrong number breaks rate limiting. |
 | `server/config.ts` | `LOG_FORMAT` changes the request log, which is how `TRUST_PROXY` is measured in A4. |
 | `server/routing/controllers/PublicController.ts` | Take the version from `RENDER_GIT_COMMIT`, falling back to the Heroku variables, then `dev`. |
 | `package.json` | Change Node from `<23` to `22.x`, so the host can't choose an older or newer major version. |
 
-No change is needed for database encryption. Production already uses TLS without checking the certificate, and Render's internal connections support [TLS with self-signed certificates](https://render.com/docs/postgresql-creating-connecting).
+The sign-in code is in part B. No change is needed for database encryption. Production already uses TLS without checking the certificate, and Render's internal connections support [TLS with self-signed certificates](https://render.com/docs/postgresql-creating-connecting).
 
 ### A2. Create the database (you)
 
@@ -112,7 +112,7 @@ Then run `rm /tmp/min-fin.dump`, because it holds all your data. In Render, limi
 
 ### A4. Create the web service (you)
 
-Create it from the GitHub repository, branch `master`, in the same region as the database:
+Do B1 first. Then create the service from the GitHub repository, branch `master` with the new sign-in merged, in the same region as the database:
 
 | Setting | Value |
 |---|---|
@@ -122,12 +122,16 @@ Create it from the GitHub repository, branch `master`, in the same region as the
 | Health check path | `/` |
 | Auto-deploy | After CI checks pass. Render then waits for the GitHub checks. |
 | `DATABASE_URL` | **Internal** database URL |
-| `ADMIN_INIT_LIST`, `AUTH0_DOMAIN`, `AUTH0_AUDIENCE` | Same as on Heroku |
+| `ADMIN_INIT_LIST` | Same as on Heroku |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From B1 |
+| `SESSION_SECRET` | Random text of at least 32 characters, such as the output of `openssl rand -base64 32`. Changing it signs everyone out. |
 | `TRUST_PROXY` | `3`, then measure it as described below |
 
 - Don't set `NODE_ENV` yourself. Render sets it when the app runs. If it's also set during the build, the build tools aren't installed.
 - Don't use an `/api` address for the health check. Render checks [every few seconds](https://render.com/docs/health-checks), and our API allows 100 requests per 15 minutes.
-- In Auth0, **add** the new address to the allowed callback, logout and web origin URLs. Keep the Heroku one.
+- The app doesn't start if one of the Google or session settings is missing. The log names it.
+- `APP_URL` is only needed with your own domain. Otherwise the app uses the address that Render gives it.
+- Once you know the address, add `https://<render-address>/api/auth/callback` to the redirect addresses in Google.
 
 **Measure `TRUST_PROXY`.** [Others report 3](https://docs.webdecoy.com/installation/render/), but Render doesn't document it:
 
@@ -138,10 +142,13 @@ Create it from the GitHub repository, branch `master`, in the same region as the
 
 ### A5. Check the app
 
-- [ ] Log in and see the same net worth and account balances as on Heroku.
+- [ ] Sign in and see the same net worth and account balances as on Heroku.
 - [ ] Add, edit and delete a transaction. Adding one also proves that new ids work.
 - [ ] The footer shows the deployed commit.
-- [ ] Restart the service and check that it starts cleanly.
+- [ ] Reload the page and still be signed in, then sign out.
+- [ ] Sign in with a second Google account that isn't approved, and see only "Please contact site administration".
+- [ ] Import a CSV file.
+- [ ] Restart the service and check that it starts cleanly and you're still signed in.
 
 ### A6. While both run
 
@@ -153,7 +160,7 @@ Create it from the GitHub repository, branch `master`, in the same region as the
 
 - **Nothing keeps the two databases in sync, and they can't be merged later.** Pick one for real data, ideally Render once A5 is done, and use the other only to try things or as a fallback.
 - **To start over with fresh Heroku data**, suspend the Render service and repeat A3 with `pg_restore --clean --if-exists --single-transaction ...`. This **replaces everything saved on Render**.
-- **Auth0 has to stay** as long as Heroku runs, because `old-host` signs in with it.
+- **Auth0 has to stay** as long as Heroku runs, because `old-host` signs in with it. Render doesn't use it.
 - Check `yarn audit` on `old-host` too, if it runs for long.
 
 ### A7. Turn Heroku off, when you're ready
@@ -162,7 +169,7 @@ Create it from the GitHub repository, branch `master`, in the same region as the
 2. Download a last backup and store it safely.
 3. Delete the Heroku app and database. This also retires the old database password. The old address stops working, so update bookmarks and phone shortcuts first.
 4. In the code, remove `Procfile` and the Heroku version variables, and replace the Heroku notes in the README.
-5. Delete the `old-host` branch.
+5. Delete the `old-host` branch and the Auth0 application.
 
 **Backups:** paid Render databases can be restored to [any point in the last 3 days](https://render.com/docs/postgresql-backups). Also keep an occasional export of your own, from Settings or `pg_dump`.
 
@@ -173,47 +180,42 @@ Create it from the GitHub repository, branch `master`, in the same region as the
 ### What this fixes
 
 - **Tokens in `localStorage`:** any script running on the page could read them. The new cookie can't be read by scripts.
-- **Unverified emails:** the server trusts the email it gets from Auth0 without checking that it was verified. Google's `email_verified` will be required.
+- **Unverified emails:** the server trusts the email it gets from Auth0 without checking that it was verified. Google's `email_verified` is now required.
 
 ### B1. Set up Google (you)
 
 1. In Google Cloud, create a project and an OAuth client of type "Web application".
 2. Request only `openid`, `email` and `profile`. With just these, Google's [test-user limits don't apply](https://support.google.com/cloud/answer/15549945).
 3. Add these redirect addresses. They must match exactly:
-   - `https://<render-address>/api/auth/callback`
    - `http://localhost:3000/api/auth/callback`
+   - `https://<render-address>/api/auth/callback`, once the web service exists
 4. Check that your email in the `users` table is exactly the Google account you'll use, including upper and lower case. Your data is tied to it.
 
-New settings on Render:
+The client id and secret go into the settings in A4, and into your local `.env` together with a `SESSION_SECRET`.
 
-| Setting | Value |
-|---|---|
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google Cloud |
-| `SESSION_SECRET` | Long random text. Changing it signs everyone out. |
-| `APP_URL` | The service's own address, such as `https://min-fin.onrender.com` |
-
-### B2. How it will work
+### B2. How it works
 
 1. "Login" opens `GET /api/auth/login`. The server creates one-time `state`, `nonce` and PKCE values, keeps them in a 10-minute cookie and redirects to Google.
-2. Google returns to `GET /api/auth/callback`. The server checks `state`, exchanges the code, and verifies the ID token, its `nonce` and `email_verified`.
+2. Google returns to `GET /api/auth/callback`. The server checks `state`, exchanges the code for an ID token directly with Google, and checks its issuer, app, expiry, `nonce` and `email_verified`.
 3. The server sets the session cookie (email, name, picture) and redirects to the app.
 4. Requests send the cookie automatically. "Logout" calls `POST /api/auth/logout`, which clears it.
 
-The cookie is `HttpOnly`, `Secure` in production and `SameSite=Lax`. Requests that change data must also come from `APP_URL`, which blocks requests forged by other sites.
+The cookie is `HttpOnly`, `Secure` in production and `SameSite=Lax`. Requests that change data must also come from `APP_URL`, which blocks requests forged by other sites. For that reason "Copy budgets" and "Update Cashflow" are now `POST` requests: they change data but used `GET`.
 
-### B3. Server changes
+### B3. Server changes (done)
 
 | File | Change |
 |---|---|
-| `server/auth/` | Replace the Auth0 token check with the Google login code and session settings. |
+| `server/auth/` | The Google login (`google.ts`) and the two cookies (`cookies.ts`) replace the Auth0 token check. |
 | New `AuthController` | The login, callback and logout routes. |
-| `middleware/CheckToken.ts` | Becomes `CheckSession`: reads the email from the cookie, otherwise returns 401. |
+| `middleware/CheckToken.ts` | Now `CheckSession`: reads the email from the cookie, otherwise returns 401. |
+| New `middleware/CheckOrigin.ts` | Refuses data-changing requests from other sites. |
 | `AuthenticateController.ts` | On first sign-in, use the name and picture from the session. Use the email if Google sends no name, because the database requires one. |
-| `server/config.ts` | New settings. Remove the Auth0 and picture addresses from the content security policy, as the UI doesn't show pictures. |
+| `server/config.ts`, `server/app.ts` | New settings, checked at startup. Remove the Auth0 and picture addresses from the content security policy, as the UI doesn't show pictures. |
 
-New users can still sign in, see the "waiting for approval" page and view their own info.
+New users can still sign in, see that they need approval, and view their own info.
 
-### B4. Client changes
+### B4. Client changes (done)
 
 | File | Change |
 |---|---|
@@ -221,34 +223,38 @@ New users can still sign in, see the "waiting for approval" page and view their 
 | `src/store/clients/` | Remove the token header and the split between private and public clients. |
 | `src/store/sagaCallers.ts` and slices | Stop passing `auth` to every call. |
 | `src/common/LoginLogout.tsx` | Use the new routes. |
-| `src/index.tsx` | Delete leftover Auth0 entries from `localStorage` once at startup. |
+| `src/common/Error.tsx` | Show only the message, without the technical stack trace. |
 
-If the session expires while you work, show "Please sign in again" instead of a general error.
+If the session expires while you work, the app says "Please sign in again".
 
-### B5. Packages
+### B5. Packages (done)
 
 - **Remove:** `@auth0/auth0-spa-js`, `express-jwt` and `jwks-rsa`.
-- **Add:** `google-auth-library` (Google's own, needs Node 22 or newer), `cookie-session` and its types.
+- **Add:** `jsonwebtoken` and its types, to sign the cookies. Both were already installed as part of the packages above.
+
+`google-auth-library` and `cookie-session` turned out not to be needed. The app gets the ID token straight from Google over HTTPS, and [Google's guide](https://developers.google.com/identity/openid-connect/openid-connect#obtainuserinfo) doesn't require checking its signature in that case.
 
 ### B6. Tests
 
 Automated, with Google's replies faked:
 
-- [ ] Callback is refused if `state` or `nonce` is wrong or missing, the token is for another app, or the email isn't verified.
-- [ ] No cookie, a changed cookie or an expired one gives 401.
-- [ ] A user who isn't approved gets 403 on every data route, but can load their own info.
-- [ ] A data-changing request from another site is refused.
-- [ ] Logout clears the session.
-- [ ] Existing ownership tests still pass.
+- [x] Callback is refused if `state` or `nonce` is wrong or missing, the token is for another app, or the email isn't verified.
+- [x] No cookie, a changed cookie or an expired one gives 401.
+- [x] A data-changing request from another site is refused, also by the app as a whole.
+- [x] Logout clears the session.
+- [x] Existing ownership tests still pass.
 
-By hand on Render: sign in with your account and with a second Google account that isn't approved, reload, sign out, and import a CSV.
+Checked once in Chrome, with a test database and a fake Google: the whole login, a reload, an expired session, logout, and that a user who isn't approved gets 403 on every data route.
+
+A user who isn't approved is also refused in `server/app.test.ts`, on one route of every data controller. Add new data controllers to its list.
+
+Still to try with the real Google, before merging: after B1, run `yarn dev`, sign in, reload and sign out. The local `.env` points to the Heroku database, so anything you save there is real data. Then follow A5 on Render.
 
 ### B7. Finish
 
-1. Deploy to Render, then sign in and compare your balances. To go back, redeploy the previous version in Render.
-2. Delete the Auth0 settings on Render.
-3. Delete the Auth0 application itself only after Heroku is turned off, because `old-host` still uses it.
-4. Run `yarn audit` in the codespace, and update the README.
+1. Run `yarn install --frozen-lockfile` and `yarn audit` in the codespace.
+2. Remove the two `AUTH0_` settings from your local `.env`.
+3. Keep the Auth0 application until Heroku is turned off, because `old-host` still uses it.
 
 ---
 
@@ -258,7 +264,7 @@ By hand on Render: sign in with your account and with a second Google account th
 |---|---|
 | Data is lost or changed during the copy | The copy only reads from Heroku, and totals are compared right after it |
 | New data is spread over both hosts | Pick one for real data. The databases can't be merged. |
-| Locked out after the login change | Check the exact email beforehand; the previous version can be redeployed |
+| Locked out after the login change | Check the exact email beforehand. Heroku still works with the old login. |
 | Google account loses access | It's the only way in. Recover the account through Google, or change the email in the database |
 | Email used as the user key | Google recommends its permanent `sub` id instead. Email is fine for one user; revisit if others join |
 

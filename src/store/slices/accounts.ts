@@ -2,7 +2,7 @@ import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Account, WorldUpdate } from '../../types';
 import { AccountsClient } from '../clients';
-import { callPrivate } from '../sagaCallers';
+import { callApi } from '../sagaCallers';
 import { applyWorldUpdate } from './actions';
 
 const initialState = null as Account[] | null;
@@ -56,10 +56,10 @@ const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
     *saveAccount({ payload: { workbookId, account } }: PayloadAction<{ workbookId: string; account: Partial<Account> }>) {
-      yield callPrivate(saveAccountDone, 'Saving account', (auth) => new AccountsClient(auth).save(workbookId, account));
+      yield callApi(saveAccountDone, 'Saving account', () => new AccountsClient().save(workbookId, account));
     },
     *removeAccount({ payload: { workbookId, id } }: PayloadAction<{ workbookId: string; id: string }>) {
-      yield callPrivate(applyWorldUpdate, 'Removing account', (auth) => new AccountsClient(auth).remove(workbookId, id));
+      yield callApi(applyWorldUpdate, 'Removing account', () => new AccountsClient().remove(workbookId, id));
     },
   },
   sagaType: SagaType.TakeLatest,

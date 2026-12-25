@@ -4,9 +4,9 @@ import { useAuth } from '../auth';
 import { createStore } from './createStore';
 
 const StoreApp = ({ children }: { children: React.ReactNode }) => {
-  const { auth, _world } = useAuth();
+  const { _world } = useAuth();
   const { removedTrans: ignored, ...world } = _world ?? { removedTrans: [] };
-  const store = createStore(/*context*/ { auth }, /*preloadedState*/ { ...world });
+  const store = createStore({ ...world });
   return <Provider store={store}>{children}</Provider>;
 };
 

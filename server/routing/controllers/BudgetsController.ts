@@ -2,9 +2,9 @@ import { Service } from 'typedi';
 import { AccountType, BudgetAccount } from '@shared/types';
 import { Body, Controller, Delete, Get, Param, Post } from '@tosarus/routing-express';
 import { BudgetsService } from '../../services';
-import { CheckToken, RequireAllowed, validateUuidParams, ValidateWorkbook } from '../middleware';
+import { CheckSession, RequireAllowed, validateUuidParams, ValidateWorkbook } from '../middleware';
 
-@Controller('/budgets/:workbookId', [CheckToken, RequireAllowed, validateUuidParams, ValidateWorkbook])
+@Controller('/budgets/:workbookId', [CheckSession, RequireAllowed, validateUuidParams, ValidateWorkbook])
 @Service()
 export class BudgetsController {
   constructor(private budgets_: BudgetsService) {}
@@ -14,7 +14,7 @@ export class BudgetsController {
     return this.budgets_.getAll(workbookId);
   }
 
-  @Get('/copy/:type/:month')
+  @Post('/copy/:type/:month')
   copyFromPrevious(
     @Param('workbookId') workbookId: string,
     @Param('type') type: AccountType,

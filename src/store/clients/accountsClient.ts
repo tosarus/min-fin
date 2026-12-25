@@ -1,7 +1,7 @@
 import { Account } from '../../types';
-import { PrivateClient } from './privateClient';
+import { BaseClient } from './baseClient';
 
-export class AccountsClient extends PrivateClient {
+export class AccountsClient extends BaseClient {
   list(workbookId: string): Promise<Account[]> {
     return this.getJson(`/api/accounts/${workbookId}`);
   }

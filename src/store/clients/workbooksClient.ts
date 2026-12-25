@@ -1,7 +1,7 @@
 import { Workbook } from '../../types';
-import { PrivateClient } from './privateClient';
+import { BaseClient } from './baseClient';
 
-export class WorkbooksClient extends PrivateClient {
+export class WorkbooksClient extends BaseClient {
   list(): Promise<Workbook[]> {
     return this.getJson('/api/workbooks');
   }

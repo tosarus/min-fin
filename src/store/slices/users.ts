@@ -2,7 +2,7 @@ import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { UserInfo, WorldUpdate } from '../../types';
 import { UsersClient } from '../clients';
-import { callPrivate } from '../sagaCallers';
+import { callApi } from '../sagaCallers';
 import { applyWorldUpdate } from './actions';
 
 const {
@@ -33,10 +33,10 @@ const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
     *loadUserList() {
-      yield callPrivate(loadUserListDone, 'Loading user list', (auth) => new UsersClient(auth).list());
+      yield callApi(loadUserListDone, 'Loading user list', () => new UsersClient().list());
     },
     *updateUser({ payload: user }: PayloadAction<Partial<UserInfo>>) {
-      yield callPrivate(applyWorldUpdate, 'Updating user', (auth) => new UsersClient(auth).update(user));
+      yield callApi(applyWorldUpdate, 'Updating user', () => new UsersClient().update(user));
     },
   },
   sagaType: SagaType.TakeLatest,

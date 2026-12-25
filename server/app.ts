@@ -7,7 +7,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { Configuration } from './config';
 import apiRouter from './routing';
-import { handleErrors } from './routing/middleware';
+import { checkOrigin, handleErrors } from './routing/middleware';
 
 const createApp = (config: Configuration) => {
   const app = express();
@@ -27,16 +27,7 @@ const createApp = (config: Configuration) => {
     })
   );
 
-  app.use(
-    helmet({
-      contentSecurityPolicy: {
-        directives: {
-          ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-          ...config.helmet.cspDirectives,
-        },
-      },
-    })
-  );
+  app.use(helmet());
 
   app.use(bodyParser.json(config.bodyParser.json));
 
@@ -44,7 +35,7 @@ const createApp = (config: Configuration) => {
 
   app.use(express.static(path.resolve(__dirname, config.client.root)));
 
-  app.use('/api', rateLimit(config.rateLimit), apiRouter(config));
+  app.use('/api', rateLimit(config.rateLimit), checkOrigin(config.auth.appUrl), apiRouter(config));
 
   app.use((_, res) => {
     res.sendFile(path.resolve(__dirname, config.client.root, 'index.html'));

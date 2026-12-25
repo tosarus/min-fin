@@ -2,11 +2,8 @@ import createSagaMiddleware from 'redux-saga';
 import { configureStore, Middleware } from '@reduxjs/toolkit';
 import { reducer, rootSaga } from './slices';
 
-export function createStore<C extends Record<string, unknown>>(
-  context?: C,
-  preloadedState?: Partial<ReturnType<typeof reducer>>
-) {
-  const sagaMiddleware = createSagaMiddleware({ context });
+export function createStore(preloadedState?: Partial<ReturnType<typeof reducer>>) {
+  const sagaMiddleware = createSagaMiddleware();
   const middlewares = [] as Middleware[];
   middlewares.push(sagaMiddleware);
   const store = configureStore({

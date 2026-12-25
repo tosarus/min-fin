@@ -3,7 +3,7 @@ import { Service } from 'typedi';
 import { Middleware } from '@tosarus/routing-express';
 import { UsersService } from '../../services';
 
-/** Lets only approved users through. Runs after CheckToken, which sets the email. */
+/** Lets only approved users through. Runs after CheckSession, which sets the email. */
 @Service()
 export class RequireAllowed implements Middleware {
   constructor(private users_: UsersService) {}

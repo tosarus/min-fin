@@ -2,9 +2,9 @@ import { Service } from 'typedi';
 import { UserInfo } from '@shared/types';
 import { Body, Controller, Get, Put } from '@tosarus/routing-express';
 import { UsersService } from '../../services';
-import { CheckToken, Email } from '../middleware';
+import { CheckSession, Email } from '../middleware';
 
-@Controller('/users', [CheckToken])
+@Controller('/users', [CheckSession])
 @Service()
 export class UsersController {
   constructor(private users_: UsersService) {}

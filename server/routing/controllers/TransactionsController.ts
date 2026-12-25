@@ -3,7 +3,7 @@ import { Transaction, ImportTransaction } from '@shared/types';
 import { Body, Controller, Delete, Get, Param, Post, UploadedFile } from '@tosarus/routing-express';
 import { StorageService, TransactionsService } from '../../services';
 import {
-  CheckToken,
+  CheckSession,
   limitUploadSize,
   MAX_UPLOAD_SIZE,
   RequireAllowed,
@@ -11,7 +11,7 @@ import {
   ValidateWorkbook,
 } from '../middleware';
 
-@Controller('/transactions/:workbookId', [CheckToken, RequireAllowed, validateUuidParams, ValidateWorkbook])
+@Controller('/transactions/:workbookId', [CheckSession, RequireAllowed, validateUuidParams, ValidateWorkbook])
 @Service()
 export class TransactionsController {
   constructor(
@@ -50,8 +50,8 @@ export class TransactionsController {
     return this.service_.processSave(workbookId, trans);
   }
 
-  @Get('/cashflows')
-  getCashFlows(@Param('workbookId') workbookId: string) {
+  @Post('/cashflows')
+  updateCashFlows(@Param('workbookId') workbookId: string) {
     return this.service_.generateCashFlows(workbookId);
   }
 

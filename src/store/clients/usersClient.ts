@@ -1,7 +1,7 @@
 import { UserInfo, WorldUpdate } from '../../types';
-import { PrivateClient } from './privateClient';
+import { BaseClient } from './baseClient';
 
-export class UsersClient extends PrivateClient {
+export class UsersClient extends BaseClient {
   authenticate(): Promise<WorldUpdate> {
     return this.getJson('/api/userinfo');
   }
