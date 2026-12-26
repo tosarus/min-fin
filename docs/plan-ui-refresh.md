@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status: color and phone layout approved, 2026-12-23. Best done after [plan-hosting-and-auth.md](plan-hosting-and-auth.md), so that Heroku with the old design stays as a fallback.
+Status: ready to start, 2026-12-25. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
 
 ## Goal
 
@@ -24,7 +24,8 @@ Mockup with made-up data: [Min-Fin color sketches](https://claude.ai/artifact/G2
 | Demo and Dashboard | Delete, including the Demo server code | Switched off and not used |
 | Phone layout | Below 768 px wide, same app and addresses | One codebase, and it adapts when the window is resized |
 | Font | Inter, served by the app | Clear numbers that line up in columns, and no outside requests |
-| Delivery | One branch, one commit per step, deployed when complete | Avoids a half-MUI, half-antd app in production |
+| Delivery | `fixes` branch, one commit per step, merged to `master` when complete | Avoids a half-MUI, half-antd app in production |
+| Trying it out | On PPE, a second Render service with a copy of the data | Works on a real phone without touching real data |
 
 ## Look
 
@@ -101,6 +102,31 @@ Each step ends with type-checks, lint, tests, a build and before/after screensho
 - [ ] Add preview data: a small development-only server with made-up accounts, transactions and budgets, so every page opens without a database or login.
 - [ ] Take "before" screenshots of every page and dialog, on computer and phone widths.
 
+### PPE (you, any time before the phone layout in step 2)
+
+1. In Render, open `min-fin-db` > **Info** > **Networking**, add the source `0.0.0.0/0` and save.
+2. In a codespace on a branch that has the script, run `bash scripts/copy-to-ppe.sh`. It creates the database `min_fin_ppe` and copies the production data into it.
+3. Remove the `0.0.0.0/0` source again.
+4. Create a web service with these settings. Everything else is the same as in production.
+
+| Setting | Value |
+|---|---|
+| Name | `min-fin-ppe` |
+| Branch | `fixes` |
+| Region | Oregon |
+| Plan | Free. It sleeps after 15 minutes without use and takes about a minute to wake. |
+| Auto-deploy | Off. Deploy with **Manual Deploy > Deploy latest commit**. |
+| `DATABASE_URL` | The internal address of `min-fin-db`, with `min_fin_ppe` as the database name at the end |
+| `SESSION_SECRET` | A new one |
+| `APP_URL` | `https://min-fin-ppe.aristos.dev` |
+| `TRUST_PROXY` | `2` |
+| `ADMIN_INIT_LIST`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Same as in production |
+
+5. In the new service, add the custom domain `min-fin-ppe.aristos.dev`. In Cloudflare, add the `CNAME` `min-fin-ppe` to the service's `onrender.com` address, **DNS only**. Then disable the Render subdomain.
+6. In Google, add the redirect address `https://min-fin-ppe.aristos.dev/api/auth/callback`.
+
+Check that a transaction added on PPE does **not** show up in production.
+
 ### 2. Theme and page frame (medium)
 
 - [ ] Add antd, the icons, Inter and `src/theme.ts`.
@@ -163,7 +189,7 @@ Automated:
 - [ ] All existing tests pass.
 - [ ] New tests for `DataTable` paging and row clicks, and for the transaction editor's calculator, suggestions and "Save" rules.
 
-By hand on Render, **on a computer and on your phone**:
+By hand on PPE, **on a computer and on your phone**:
 
 - [ ] Every page shows the same numbers as its "before" screenshot, and on a computer the same columns.
 - [ ] Nothing scrolls sideways at 360 px wide, and the back button works as expected.

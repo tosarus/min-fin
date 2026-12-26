@@ -148,7 +148,7 @@ Do B1 first. Then create the service from the GitHub repository, branch `master`
 - [x] Add, edit and delete a transaction. Adding one also proves that new ids work.
 - [x] The footer shows the deployed commit.
 - [x] Reload the page and still be signed in, then sign out.
-- [ ] Sign in with a second Google account that isn't approved, and see only "Please contact site administration".
+- [x] Sign in with a second Google account that isn't approved, and see only "Please contact site administration".
 - [ ] Import a CSV file.
 - [x] Restart the service and check that it starts cleanly and you're still signed in.
 

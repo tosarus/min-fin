@@ -40,6 +40,18 @@ Sign-in with [Google][4]. The session is a signed cookie that lasts 30 days. Set
 
 New users can sign in, but see no data until an admin allows them in Settings.
 
+### PPE
+
+A second Render service, `min-fin-ppe`, to try a branch before it goes to `master`. It's deployed on demand and uses its own database, `min_fin_ppe`, in the same Postgres as production.
+
+To fill or refresh it with a copy of production, run this in a codespace:
+
+> bash scripts/copy-to-ppe.sh
+
+- Before: in Render, allow external access under min-fin-db > Info > Networking. Remove it again afterwards.
+- It asks for the external address of the production database and stores it nowhere. Production is only read, and **everything in the PPE database is replaced**.
+- After: deploy or restart PPE, so that it applies the database updates of its branch.
+
 ### Known limitations
 
 - **Removed bank accounts and cards.** Their transactions can't be deleted, and changing the amount of one doesn't update the category history. When fixing the delete, leave editing alone: the leftover `cash_flows` rows still feed the category history.
