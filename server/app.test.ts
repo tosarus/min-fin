@@ -62,16 +62,6 @@ describe('createApp', () => {
     }
   );
 
-  it('shows the environment variables only in a test environment, after sign-in', async () => {
-    vi.stubEnv('APP_ENV', undefined);
-    expect(await status('GET', '/api/environment', {})).toBe(401);
-    expect(await status('GET', '/api/environment', { cookie })).toBe(404);
-    vi.stubEnv('APP_ENV', 'PPE');
-    // signed in, but not an admin
-    expect(await status('GET', '/api/environment', { cookie })).toBe(403);
-    expect(await status('GET', '/api/public/info', {})).toBe(200);
-  });
-
   it('refuses changes from another site', async () => {
     expect(await status('POST', '/api/auth/logout', { origin: 'https://evil.test' })).toBe(403);
     expect(await status('POST', '/api/auth/logout', { origin: ORIGIN })).toBe(204);

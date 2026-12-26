@@ -48,6 +48,10 @@ Sign-in with [Google][4]. The session is a signed cookie that lasts 30 days. Set
 
 New users can sign in, but see no data until an admin allows them in Settings.
 
+### Version
+
+The footer shows the version from `package.json` and the commit, which links to GitHub, and on PPE also the branch. Raise the version in `package.json` before merging a larger change to `master`.
+
 ### PPE
 
 A second Render service, `min-fin-ppe`, to try a branch before it goes to `master`. It's deployed on demand and uses its own database, `min_fin_ppe`, in the same Postgres as production. The setting `APP_ENV=PPE` turns the header and the tab icon orange. Never set it in production.

@@ -120,7 +120,7 @@ Each step ends with type-checks, lint, tests, a build and before/after screensho
 | `SESSION_SECRET` | A new one |
 | `APP_URL` | Leave it out. The app then uses the address that Render gives it. |
 | `TRUST_PROXY` | `2` |
-| `APP_ENV` | `PPE`. Marks the page and browser tab, and shows the button for exporting the variables. |
+| `APP_ENV` | `PPE`. Marks the page and browser tab, and adds the branch to the footer. |
 | `ADMIN_INIT_LIST`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Same as in production |
 
 5. In Google, add the redirect address `https://min-fin-ppe.onrender.com/api/auth/callback`. If Render shows a different address for the service, use that one.
@@ -182,7 +182,6 @@ On a phone, the same component shows the rows as a list. `EditorDialog` becomes 
 
 - [ ] Remove `@mui/*`, `@emotion/*` and any leftover styles.
 - [x] Update the icons and the color in `manifest.json` and `index.html` (done early). The header gets the new logo in step 2.
-- [ ] Remove the temporary export of environment variables: `EnvironmentController` with its test, `EnvironmentClient` and `EnvironmentExport`. Do this before merging to `master`, because the file includes secrets.
 - [ ] Compare the download size. Today it's 774 kB, or 246 kB compressed. If it grows by more than 20%, load Settings and Budgets only when they're opened.
 - [ ] Run `yarn audit` in the codespace.
 

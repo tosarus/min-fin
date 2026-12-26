@@ -5,7 +5,7 @@ import { AppInfo } from '../types';
 const AppInfoContext = React.createContext<Partial<AppInfo>>({});
 export const useAppInfo = () => useContext(AppInfoContext);
 
-/** Loads the version, and marks the browser tab of a test environment such as PPE. */
+/** Loads the commit, and marks the browser tab of a test environment such as PPE. */
 export const AppInfoProvider = ({ children }: { children: React.ReactNode }) => {
   const [info, setInfo] = useState<Partial<AppInfo>>({});
 

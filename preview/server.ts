@@ -97,7 +97,13 @@ api.use(express.json({ limit: '5mb' }));
 
 // APP_ENV=PPE shows how the app looks on PPE
 api.get('/public/info', (_, res) => {
-  res.json({ version: 'preview', environment: process.env.APP_ENV });
+  const environment = process.env.APP_ENV || undefined;
+  res.json({
+    commit: 'preview',
+    commitUrl: 'https://github.com/tosarus/min-fin',
+    environment,
+    branch: environment && 'fixes',
+  });
 });
 
 // /api/auth/login?user=new shows what somebody sees who isn't approved yet
@@ -131,10 +137,6 @@ api.put('/users', (req, res) => {
   const user = data.users.find(({ email }) => email === (req.body.email ?? signedInAs))!;
   Object.assign(user, req.body);
   res.json(req.body.active_workbook ? getWorld() : { profile: user });
-});
-
-api.get('/environment', (_, res) => {
-  res.json({ ...process.env });
 });
 
 api.post('/workbooks', (req, res) => {

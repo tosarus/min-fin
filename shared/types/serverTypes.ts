@@ -1,7 +1,12 @@
 export interface AppInfo {
-  version: string;
+  /** Start of the commit that is running, 'dev' for a local start. */
+  commit: string;
+  /** The page of the commit on GitHub. */
+  commitUrl?: string;
   /** Name of a test environment such as PPE, not set in production. */
   environment?: string;
+  /** Only set in a test environment. */
+  branch?: string;
 }
 
 export interface UserInfo {

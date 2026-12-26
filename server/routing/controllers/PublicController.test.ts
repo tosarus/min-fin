@@ -2,12 +2,13 @@ import 'reflect-metadata';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PublicController } from './PublicController';
 
-const COMMIT = '0123456789abcdef';
+const commitUrl = 'https://github.com/owner/app/commit/0123456789abcdef';
+const getInfo = () => new PublicController().getInfo();
 
 beforeEach(() => {
-  vi.stubEnv('RENDER_GIT_COMMIT', undefined);
-  vi.stubEnv('HEROKU_RELEASE_VERSION', undefined);
-  vi.stubEnv('HEROKU_BUILD_COMMIT', undefined);
+  vi.stubEnv('RENDER_GIT_COMMIT', '0123456789abcdef');
+  vi.stubEnv('RENDER_GIT_BRANCH', 'fixes');
+  vi.stubEnv('RENDER_GIT_REPO_SLUG', 'owner/app');
   vi.stubEnv('APP_ENV', undefined);
 });
 
@@ -15,18 +16,16 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it.each([
-  ['Render', { RENDER_GIT_COMMIT: COMMIT }, '01234567'],
-  ['Heroku', { HEROKU_RELEASE_VERSION: 'v42', HEROKU_BUILD_COMMIT: COMMIT }, 'v42.01234567'],
-  ['Heroku without a commit', { HEROKU_RELEASE_VERSION: 'v42' }, 'v42'],
-  ['a local start', {}, 'dev'],
-])('shows the version on %s', (_, env, expected) => {
-  Object.entries(env).forEach(([name, value]) => vi.stubEnv(name, value));
-  expect(new PublicController().getInfo().version).toBe(expected);
+it('shows only the commit in production', () => {
+  expect(getInfo()).toEqual({ commit: '0123456', commitUrl });
 });
 
-it('names a test environment, and nothing in production', () => {
-  expect(new PublicController().getInfo().environment).toBeUndefined();
+it('adds the name and the branch in a test environment', () => {
   vi.stubEnv('APP_ENV', 'PPE');
-  expect(new PublicController().getInfo().environment).toBe('PPE');
+  expect(getInfo()).toEqual({ commit: '0123456', commitUrl, environment: 'PPE', branch: 'fixes' });
+});
+
+it('shows "dev" for a local start', () => {
+  vi.stubEnv('RENDER_GIT_COMMIT', undefined);
+  expect(getInfo()).toEqual({ commit: 'dev' });
 });
