@@ -26,7 +26,7 @@ export const BudgetList = ({ budgets, totals, month, onEdit }: BudgetListProps) 
     items: sortedBudgets,
     headers,
     detail: (b) => getBudgetProgress(b, totals, accountMap),
-    sx: { '& td': { px: 1, py: 0.25, borderBottomColor: 'white' } },
+    sx: { '& td': { px: 1, py: 0.25, borderBottomColor: 'transparent' } },
     pagination: false,
     withHeader: false,
   });

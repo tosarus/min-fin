@@ -41,7 +41,7 @@ export const BudgetPlanningInfo = ({ budgets, month, sx, onAdd }: Props) => {
           `Nothing planned in ${month}`
         )}
       </Typography>
-      <Button onClick={onAdd}>add new category</Button>
+      <Button onClick={onAdd}>Add new category</Button>
     </Box>
   );
 };

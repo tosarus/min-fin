@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { Box, Typography, TypographyProps } from '@mui/material';
-import { Title, useDispatchedRender } from '../../common';
+import { Footer, LogoutButton, Title, useDispatchedRender, useIsPhone } from '../../common';
 import { Actions, Selectors } from '../../store';
 import { TransactionManager } from './TransactionManager';
 import { UserListTable } from './UserListTable';
@@ -23,6 +23,7 @@ const Workbooks = () => {
 export const Settings = () => {
   const profile = useSelector(Selectors.profile);
   const renderUserList = useDispatchedRender(Selectors.userList, Actions.loadUserList, (list) => list.length == 0);
+  const isPhone = useIsPhone();
   const isAdmin = profile?.is_admin ?? false;
   const fullContent = profile?.allowed ?? false;
 
@@ -42,6 +43,12 @@ export const Settings = () => {
           <Separator />
           <SectionTitle>Transactions</SectionTitle>
           <TransactionManager />
+        </>
+      )}
+      {isPhone && (
+        <>
+          <LogoutButton block size="large" />
+          <Footer />
         </>
       )}
     </Box>

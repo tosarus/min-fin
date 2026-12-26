@@ -1,0 +1,21 @@
+.card {
+  align-self: center;
+  width: calc(100% - 32px);
+  max-width: 420px;
+  margin: 10vh 16px 24px;
+}
+
+.card .body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.card .title {
+  margin: 0;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}

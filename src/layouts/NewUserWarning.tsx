@@ -1,15 +1,14 @@
 import React from 'react';
+import { Typography } from 'antd';
 import { useSelector } from 'react-redux';
-import { Container, Typography } from '@mui/material';
-import { Title } from '../common';
 import { Selectors } from '../store';
+import { MessageCard } from './MessageCard';
 
 export const NewUserWarning = () => {
   const profile = useSelector(Selectors.profile);
   return (
-    <Container maxWidth="md">
-      <Title sx={{ textTransform: 'capitalize' }}>Welcome, {profile?.name ?? 'new user'}!</Title>
-      <Typography variant="body1">Please contact site administration for full access.</Typography>
-    </Container>
+    <MessageCard title={<span style={{ textTransform: 'capitalize' }}>Welcome, {profile?.name ?? 'new user'}!</span>}>
+      <Typography.Text type="secondary">Please contact site administration for full access.</Typography.Text>
+    </MessageCard>
   );
 };

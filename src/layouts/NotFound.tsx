@@ -1,8 +1,16 @@
 import React from 'react';
-import { useLocation } from 'wouter';
-import { Title } from '../common';
+import { Button, Typography } from 'antd';
+import { Link, useLocation } from 'wouter';
+import { MessageCard } from './MessageCard';
 
 export const NotFound = () => {
-  const [loc] = useLocation();
-  return <Title>{`Page at ${loc} not ready yet!`}</Title>;
+  const [location] = useLocation();
+  return (
+    <MessageCard title="Page not found">
+      <Typography.Text type="secondary">There is nothing at {location}</Typography.Text>
+      <Link href="/" asChild>
+        <Button type="primary">Go to the start page</Button>
+      </Link>
+    </MessageCard>
+  );
 };

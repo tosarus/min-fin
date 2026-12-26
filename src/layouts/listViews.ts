@@ -1,8 +1,4 @@
-import AppsIcon from '@mui/icons-material/Apps';
-import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
-import MenuBookIcon from '@mui/icons-material/MenuBook';
-import SettingsIcon from '@mui/icons-material/Settings';
-import { SvgIcon } from '@mui/material';
+import { BarChartOutlined, HomeOutlined, ReadOutlined, SettingOutlined } from '@ant-design/icons';
 import { Accounts } from './Accounts';
 import { Budgets } from './Budgets';
 import { NewUserWarning } from './NewUserWarning';
@@ -38,28 +34,28 @@ const createRoutablePage = (
   route: string,
   component: React.ComponentType,
   name: string,
-  icon?: typeof SvgIcon
+  icon?: React.ComponentType
 ) => {
   return { link, component, name, icon, route };
 };
 
 export type RoutablePage = ReturnType<typeof createRoutablePage>;
 
-const _newUserPages = [createRoutablePage(Links.home(), Routes.Home, NewUserWarning, 'Home', AppsIcon)];
+const _newUserPages = [createRoutablePage(Links.home(), Routes.Home, NewUserWarning, 'Home', HomeOutlined)];
 
-const _systemPages = [createRoutablePage(Links.settings(), Routes.Settings, Settings, 'Settings', SettingsIcon)];
+const _systemPages = [createRoutablePage(Links.settings(), Routes.Settings, Settings, 'Settings', SettingOutlined)];
 
-const _homePage = createRoutablePage(Links.home(), Routes.Home, Overview, 'Overview', AppsIcon);
+const _homePage = createRoutablePage(Links.home(), Routes.Home, Overview, 'Overview', HomeOutlined);
 
 // not in the menu: Accounts shows the same list, so the old address leads there
 const _transactionsPage = createRoutablePage(Links.transactions(), Routes.Transactions, Overview, 'Transactions');
 
 const _privatePages = [
-  createRoutablePage(Links.accounts(), Routes.Accounts, Accounts, 'Accounts', MenuBookIcon),
-  createRoutablePage(Links.budgets(), Routes.Budgets, Budgets, 'Budgets', AssignmentOutlinedIcon),
+  createRoutablePage(Links.accounts(), Routes.Accounts, Accounts, 'Accounts', ReadOutlined),
+  createRoutablePage(Links.budgets(), Routes.Budgets, Budgets, 'Budgets', BarChartOutlined),
 ];
 
-const _publicPages = [createRoutablePage(Links.home(), Routes.Home, WelcomeScreen, 'Home', AppsIcon)];
+const _publicPages = [createRoutablePage(Links.home(), Routes.Home, WelcomeScreen, 'Home', HomeOutlined)];
 
 const _notFound = createRoutablePage(Links.notFound(), Routes.NotFound, NotFound, '404');
 

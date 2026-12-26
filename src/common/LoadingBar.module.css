@@ -1,0 +1,42 @@
+/* over the page, and under the dialogs */
+.blocker {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  cursor: progress;
+}
+
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1500;
+  height: 3px;
+  overflow: hidden;
+  background: var(--color-primary-light);
+  /* quick calls finish before the bar shows up */
+  animation: appear 100ms 150ms both;
+}
+
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: var(--color-primary);
+  animation: slide 1.2s ease-in-out infinite;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

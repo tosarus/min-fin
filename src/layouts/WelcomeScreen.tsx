@@ -1,12 +1,11 @@
 import React from 'react';
-import { Container, Typography } from '@mui/material';
-import { Title } from '../common';
+import { Typography } from 'antd';
+import { LoginButton } from '../common';
+import { MessageCard } from './MessageCard';
 
-export const WelcomeScreen = () => {
-  return (
-    <Container maxWidth="md">
-      <Title>Welcome!</Title>
-      <Typography variant="body1">Hi. Please login.</Typography>
-    </Container>
-  );
-};
+export const WelcomeScreen = () => (
+  <MessageCard title="Welcome to Min Fin!">
+    <Typography.Text type="secondary">Sign in to see your accounts and budgets.</Typography.Text>
+    <LoginButton size="large" />
+  </MessageCard>
+);

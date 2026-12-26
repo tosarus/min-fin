@@ -1,25 +1,37 @@
-import React from 'react';
-import { Box, CssBaseline, LinearProgress } from '@mui/material';
+import React, { useEffect } from 'react';
+import { useSelector } from 'react-redux';
 import { useAuth } from '../../auth';
-import { Footer, ReportSnackbar, useToggle } from '../../common';
+import { EnvironmentStrip, Footer, LoadingBar, ReportSnackbar, useIsPhone, useIsWide, useToggle } from '../../common';
+import { Selectors } from '../../store';
+import styles from './App.module.css';
 import { Header } from './Header';
 import { Navigation } from './Navigation';
 import { RoutedContent } from './RoutedContent';
+import { Tabs } from './Tabs';
 
 export const App = () => {
-  const { isReady } = useAuth();
-  const [expanded, toggleExpanded] = useToggle(true);
+  const { isAuthenticated, isReady } = useAuth();
+  const fullContent = useSelector(Selectors.profile)?.allowed ?? false;
+  const isPhone = useIsPhone();
+  const isWide = useIsWide();
+  const [expanded, toggleExpanded] = useToggle(isWide);
+
+  useEffect(() => toggleExpanded(isWide), [isWide, toggleExpanded]);
 
   return (
-    <Box sx={{ display: 'flex' }}>
-      <CssBaseline />
+    <div className={styles.app}>
+      <LoadingBar />
       <ReportSnackbar />
-      <Header expanded={expanded} title="Min Fin" />
-      <Navigation expanded={expanded} toggleExpanded={toggleExpanded} />
-      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', flexGrow: 1, pt: 9 }}>
-        {isReady ? <RoutedContent /> : <LinearProgress />}
-        <Footer copyname="Aristos" link="https://aristos.dev/" />
-      </Box>
-    </Box>
+      <EnvironmentStrip />
+      {!isPhone && <Header expanded={expanded || !fullContent} title="Min Fin" />}
+      <div className={styles.body}>
+        {!isPhone && fullContent && <Navigation expanded={expanded} toggleExpanded={toggleExpanded} />}
+        <div className={styles.content}>
+          {isReady && <RoutedContent />}
+          {!(isPhone && isAuthenticated) && <Footer />}
+        </div>
+      </div>
+      {isPhone && isAuthenticated && <Tabs />}
+    </div>
   );
 };

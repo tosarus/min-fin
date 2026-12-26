@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status: PPE runs at `https://min-fin-ppe.onrender.com` and step 1 is done, 2026-12-26. Next is step 2. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
+Status: PPE runs at `https://min-fin-ppe.onrender.com` and steps 1 and 2 are done, 2026-12-26. Next is step 3. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
 
 ## Goal
 
@@ -129,12 +129,12 @@ Chrome may show a "Dangerous site" warning for the `onrender.com` address, as it
 
 Check that a transaction added on PPE does **not** show up in production.
 
-### 2. Theme and page frame (medium)
+### 2. Theme and page frame (medium, done)
 
-- [ ] Add antd, the icons, Inter and `src/theme.ts`.
-- [ ] Convert `App`, `Header`, `Navigation`, `Footer`, `LoginLogout`, `AjaxBackdrop`, `ReportSnackbar`, `Error` and the welcome and new-user pages.
-- [ ] Keep the collapsible side menu on a computer, and add the bottom tabs for phones.
-- [ ] Check that the content security policy allows antd's styles.
+- [x] Add antd, the icons, Inter and `src/theme.ts`. Until step 7, `src/muiTheme.ts` gives the parts that still use MUI the same colors and font.
+- [x] Convert `App`, `Header`, `Navigation`, `Footer`, `LoginLogout`, `AjaxBackdrop` (now `LoadingBar`), `ReportSnackbar`, `Error` and the welcome, new-user and not-found pages.
+- [x] Keep the collapsible side menu on a computer, and add the bottom tabs for phones.
+- [x] Check that the content security policy allows antd's styles.
 
 **Your review here matters most**, because colors, font and spacing carry through to everything after it.
 
@@ -158,6 +158,7 @@ On a phone, the same component shows the rows as a list. `EditorDialog` becomes 
 - [ ] Account list with groups, balances and net worth.
 - [ ] Account details, account editor and the two transaction tables.
 - [ ] Phone: separate list and account screens, with back navigation.
+- [ ] Between 768 and 1100 px wide, the transaction table is wider than its space, so the amounts are cut off. Make it fit.
 - [ ] Correct misspelled labels, such as "Expence Categories" and "Beginning Balace". Only the displayed text changes, because the stored values can't change without a data migration.
 - [ ] Transaction editor. These must keep working:
   - The amount is calculated with Enter, with the button in the field, or on Save, and the formula is copied to an empty Details field. Leaving the field never changes the text. An unfinished amount gets a red border and can't be saved.
@@ -180,7 +181,7 @@ On a phone, the same component shows the rows as a list. `EditorDialog` becomes 
 
 ### 7. Clean-up (small)
 
-- [ ] Remove `@mui/*`, `@emotion/*` and any leftover styles.
+- [ ] Remove `@mui/*`, `@emotion/*`, `src/muiTheme.ts`, the unused `LoadingDots` and any leftover styles.
 - [x] Update the icons and the color in `manifest.json` and `index.html` (done early). The header gets the new logo in step 2.
 - [ ] Compare the download size. Today it's 774 kB, or 246 kB compressed. If it grows by more than 20%, load Settings and Budgets only when they're opened.
 - [ ] Run `yarn audit` in the codespace.

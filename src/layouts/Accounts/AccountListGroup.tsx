@@ -29,7 +29,7 @@ export const AccountListGroup = ({ accounts, type, onAdd }: AccountListGroupProp
           {accountTypeName(type, true)}
         </Typography>
         <Button size="small" onClick={() => onAdd(type)}>
-          add
+          Add
         </Button>
       </Box>
       {open &&
