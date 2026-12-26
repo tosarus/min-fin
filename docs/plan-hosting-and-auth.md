@@ -138,7 +138,7 @@ Do B1 first. Then create the service from the GitHub repository, branch `master`
 **Measure `TRUST_PROXY`.** Render doesn't document it. Repeat this if the address or the Cloudflare setting changes:
 
 1. Set `LOG_FORMAT` to `ip=:remote-addr forwarded=":req[x-forwarded-for]" :url`.
-2. Run `curl -H "X-Forwarded-For: 1.2.3.4" https://min-fin.aristos.dev/api/public/version` and look at the log.
+2. Run `curl -H "X-Forwarded-For: 1.2.3.4" https://min-fin.aristos.dev/api/public/info` and look at the log.
 3. The number is right when `ip` shows your own public address. If it shows a proxy, raise the number; if it shows `1.2.3.4`, lower it.
 4. Remove `LOG_FORMAT`.
 

@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status: ready to start, 2026-12-25. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
+Status: PPE runs at `https://min-fin-ppe.onrender.com` and step 1 is done, 2026-12-26. Next is step 2. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
 
 ## Goal
 
@@ -94,15 +94,15 @@ Rules:
 
 Each step ends with type-checks, lint, tests, a build and before/after screenshots for you to review.
 
-### 1. Preparation (small)
+### 1. Preparation (small, done)
 
-- [ ] Delete `src/layouts/Dashboard`: unused template code that no page links to.
-- [ ] Delete Demo: `src/layouts/Demo`, its store, client and shared types, `DemoController` and `server/demo`.
-- [ ] Remove Transactions from the menu and redirect its address to Accounts. The list itself stays, because Accounts uses it.
-- [ ] Add preview data: a small development-only server with made-up accounts, transactions and budgets, so every page opens without a database or login.
-- [ ] Take "before" screenshots of every page and dialog, on computer and phone widths.
+- [x] Delete `src/layouts/Dashboard`: unused template code that no page links to.
+- [x] Delete Demo: `src/layouts/Demo`, its store, client and shared types, `DemoController` and `server/demo`.
+- [x] Remove Transactions from the menu and redirect its address to Accounts. The list itself stays, because Accounts uses it.
+- [x] Add preview data: a small development-only server with made-up accounts, transactions and budgets, so every page opens without a database or login. Start it with `yarn dev:preview`, see the README.
+- [x] Take "before" screenshots of every page and dialog, on computer and phone widths.
 
-### PPE (you, any time before the phone layout in step 2)
+### PPE (done)
 
 1. In Render, open `min-fin-db` > **Info** > **Networking**, add the source `0.0.0.0/0` and save.
 2. In a codespace on a branch that has the script, run `bash scripts/copy-to-ppe.sh`. It creates the database `min_fin_ppe` and copies the production data into it.
@@ -118,12 +118,14 @@ Each step ends with type-checks, lint, tests, a build and before/after screensho
 | Auto-deploy | Off. Deploy with **Manual Deploy > Deploy latest commit**. |
 | `DATABASE_URL` | The internal address of `min-fin-db`, with `min_fin_ppe` as the database name at the end |
 | `SESSION_SECRET` | A new one |
-| `APP_URL` | `https://min-fin-ppe.aristos.dev` |
+| `APP_URL` | Leave it out. The app then uses the address that Render gives it. |
 | `TRUST_PROXY` | `2` |
+| `APP_ENV` | `PPE`. Marks the page and browser tab, and shows the button for exporting the variables. |
 | `ADMIN_INIT_LIST`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Same as in production |
 
-5. In the new service, add the custom domain `min-fin-ppe.aristos.dev`. In Cloudflare, add the `CNAME` `min-fin-ppe` to the service's `onrender.com` address, **DNS only**. Then disable the Render subdomain.
-6. In Google, add the redirect address `https://min-fin-ppe.aristos.dev/api/auth/callback`.
+5. In Google, add the redirect address `https://min-fin-ppe.onrender.com/api/auth/callback`. If Render shows a different address for the service, use that one.
+
+Chrome may show a "Dangerous site" warning for the `onrender.com` address, as it did for production. If that gets in the way, give PPE its own domain, `min-fin-ppe.aristos.dev`, the same way as in [A4 of the hosting plan](plan-hosting-and-auth.md), and set `APP_URL` to it.
 
 Check that a transaction added on PPE does **not** show up in production.
 
@@ -162,6 +164,7 @@ On a phone, the same component shows the rows as a list. `EditorDialog` becomes 
   - A known description fills in the category, type, and for recurring ones the amount and tags.
   - "Save" stays disabled until the form is valid and something has changed.
   - A tag that was typed but not confirmed is kept when you leave the field.
+- [ ] In `AccountBudgetDetails`, turn the tag totals into a normal list first. Today the page of a category crashes for a month with tags in Safari older than 18.4.
 
 ### 5. Budgets (medium)
 
@@ -178,7 +181,8 @@ On a phone, the same component shows the rows as a list. `EditorDialog` becomes 
 ### 7. Clean-up (small)
 
 - [ ] Remove `@mui/*`, `@emotion/*` and any leftover styles.
-- [ ] Update the icons and the color in `manifest.json` and `index.html`.
+- [x] Update the icons and the color in `manifest.json` and `index.html` (done early). The header gets the new logo in step 2.
+- [ ] Remove the temporary export of environment variables: `EnvironmentController` with its test, `EnvironmentClient` and `EnvironmentExport`. Do this before merging to `master`, because the file includes secrets.
 - [ ] Compare the download size. Today it's 774 kB, or 246 kB compressed. If it grows by more than 20%, load Settings and Budgets only when they're opened.
 - [ ] Run `yarn audit` in the codespace.
 

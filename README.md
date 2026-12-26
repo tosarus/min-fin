@@ -16,6 +16,14 @@ React SPA built with [Vite][1], Express API server in `server/`, shared types an
 
 GitHub runs lint, tests and the build on every push, see `.github/workflows/checks.yml` and the Actions tab.
 
+### Preview
+
+> yarn dev:preview
+
+Opens the app at `http://localhost:3000` with made-up data, without a database, `.env` or Google. Changes are lost when it stops. Import and export don't work there.
+
+To see what a new user sees, open `/api/auth/login?user=new`.
+
 ### Deployment
 
 Moving from [Heroku][3], which runs the `old-host` branch, to Render, which will run `master`. See [the plan](docs/plan-hosting-and-auth.md).
@@ -42,7 +50,7 @@ New users can sign in, but see no data until an admin allows them in Settings.
 
 ### PPE
 
-A second Render service, `min-fin-ppe`, to try a branch before it goes to `master`. It's deployed on demand and uses its own database, `min_fin_ppe`, in the same Postgres as production.
+A second Render service, `min-fin-ppe`, to try a branch before it goes to `master`. It's deployed on demand and uses its own database, `min_fin_ppe`, in the same Postgres as production. The setting `APP_ENV=PPE` turns the header and the tab icon orange. Never set it in production.
 
 To fill or refresh it with a copy of production, run this in a codespace:
 

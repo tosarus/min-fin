@@ -8,6 +8,7 @@ beforeEach(() => {
   vi.stubEnv('RENDER_GIT_COMMIT', undefined);
   vi.stubEnv('HEROKU_RELEASE_VERSION', undefined);
   vi.stubEnv('HEROKU_BUILD_COMMIT', undefined);
+  vi.stubEnv('APP_ENV', undefined);
 });
 
 afterEach(() => {
@@ -21,5 +22,11 @@ it.each([
   ['a local start', {}, 'dev'],
 ])('shows the version on %s', (_, env, expected) => {
   Object.entries(env).forEach(([name, value]) => vi.stubEnv(name, value));
-  expect(new PublicController().getVersion()).toBe(expected);
+  expect(new PublicController().getInfo().version).toBe(expected);
+});
+
+it('names a test environment, and nothing in production', () => {
+  expect(new PublicController().getInfo().environment).toBeUndefined();
+  vi.stubEnv('APP_ENV', 'PPE');
+  expect(new PublicController().getInfo().environment).toBe('PPE');
 });

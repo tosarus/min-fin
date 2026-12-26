@@ -3,6 +3,7 @@ export * from './ArrayAutocomplete';
 export * from './AjaxBackdrop';
 export * from './AmountField';
 export * from './AmountSpan';
+export * from './AppInfo';
 export * from './DownloadButton';
 export * from './DownloadTarget';
 export * from './EditableString';

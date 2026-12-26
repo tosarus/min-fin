@@ -1,3 +1,9 @@
+export interface AppInfo {
+  version: string;
+  /** Name of a test environment such as PPE, not set in production. */
+  environment?: string;
+}
+
 export interface UserInfo {
   email: string;
   name: string;

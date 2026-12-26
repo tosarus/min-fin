@@ -1,8 +1,8 @@
 import React from 'react';
 import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
-import { AppBar, styled, Toolbar, Typography, useMediaQuery } from '@mui/material';
+import { AppBar, Box, Chip, styled, Toolbar, Typography, useMediaQuery } from '@mui/material';
 import { useAuth } from '../../auth';
-import { AjaxBackdrop, FlexLink, LoginLogout } from '../../common';
+import { AjaxBackdrop, FlexLink, LoginLogout, useAppInfo } from '../../common';
 import { listSystemPages } from '../listViews';
 
 const BrandLink = styled(FlexLink)({
@@ -17,6 +17,7 @@ interface HeaderProps {
 export const Header = ({ expanded, title }: HeaderProps) => {
   const matches = useMediaQuery('(min-width:600px)');
   const { isAuthenticated, isReady } = useAuth();
+  const { environment } = useAppInfo();
   const hoverStyle = {
     '&:hover': {
       bgcolor: 'rgb(0,0,0,0.06)',
@@ -25,15 +26,20 @@ export const Header = ({ expanded, title }: HeaderProps) => {
   const systemPages = listSystemPages(isAuthenticated);
 
   return (
-    <AppBar position="fixed">
+    <AppBar position="fixed" sx={environment ? { bgcolor: '#B45309' } : undefined}>
       <AjaxBackdrop />
       <Toolbar disableGutters sx={{ alignItems: 'stretch' }}>
         <BrandLink href="/" noActive>
           <CalculateOutlinedIcon sx={{ color: 'white', px: 1, width: 48, boxSizing: 'content-box' }} />
           {expanded && (
-            <Typography color="white" variant="h5" sx={{ width: 196 }}>
-              {title}
-            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: 196 }}>
+              <Typography color="white" variant="h5">
+                {title}
+              </Typography>
+              {environment && (
+                <Chip label={environment} size="small" sx={{ mr: 2, bgcolor: 'white', color: '#B45309', fontWeight: 700 }} />
+              )}
+            </Box>
           )}
         </BrandLink>
         {matches &&

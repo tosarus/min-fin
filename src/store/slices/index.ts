@@ -3,7 +3,6 @@ import { all, fork } from 'redux-saga/effects';
 import accounts from './accounts';
 import ajax from './ajaxState';
 import budgets from './budgets';
-import demo from './demo';
 import downloads from './downloads';
 import reports from './reports';
 import transactions from './transactions';
@@ -12,7 +11,7 @@ import workbooks from './workbooks';
 
 export type { AjaxState } from './ajaxState';
 
-const slices = { accounts, ajax, budgets, demo, downloads, reports, transactions, users, workbooks };
+const slices = { accounts, ajax, budgets, downloads, reports, transactions, users, workbooks };
 
 type UnionToIntersection<T> = (T extends any ? (x: T) => any : never) extends (x: infer R) => any ? R : never;
 const intersect = <T>(t: T) => t as UnionToIntersection<T>;
