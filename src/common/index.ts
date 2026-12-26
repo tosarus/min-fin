@@ -19,6 +19,7 @@ export * from './OpenFileButton';
 export * from './ReportSnackbar';
 export * from './StyledTable';
 export * from './Title';
+export * from './UserAvatar';
 export * from './makeStyledTable';
 export * from './useDispatchedRender';
 export * from './useMediaQuery';

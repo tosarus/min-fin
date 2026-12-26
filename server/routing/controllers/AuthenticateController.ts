@@ -10,8 +10,8 @@ export class AuthenticateController {
   constructor(private users_: UsersService) {}
 
   @Get()
-  async authenticate(@SessionUser() { email, name, picture }: AuthUser) {
-    const user = await this.users_.getOrAdd(email, async () => ({ email, name, picture }));
+  async authenticate(@SessionUser() signedIn: AuthUser) {
+    const user = await this.users_.getOrAdd(signedIn);
     return await this.users_.getWorldUpdate(user);
   }
 }

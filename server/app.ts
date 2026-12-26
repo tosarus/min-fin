@@ -27,7 +27,14 @@ const createApp = (config: Configuration) => {
     })
   );
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        // added to helmet's defaults: profile pictures come from Google
+        directives: { 'img-src': ["'self'", 'data:', 'https://*.googleusercontent.com'] },
+      },
+    })
+  );
 
   app.use(bodyParser.json(config.bodyParser.json));
 

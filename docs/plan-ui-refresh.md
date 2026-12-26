@@ -99,7 +99,7 @@ Each step ends with type-checks, lint, tests, a build and before/after screensho
 - [x] Delete `src/layouts/Dashboard`: unused template code that no page links to.
 - [x] Delete Demo: `src/layouts/Demo`, its store, client and shared types, `DemoController` and `server/demo`.
 - [x] Remove Transactions from the menu and redirect its address to Accounts. The list itself stays, because Accounts uses it.
-- [x] Add preview data: a small development-only server with made-up accounts, transactions and budgets, so every page opens without a database or login. Start it with `yarn dev:preview`, see the README.
+- [x] Add preview data: a small development-only server with made-up accounts, transactions and budgets, so every page opens without a database or login. Start it with `yarn dev`, see the README.
 - [x] Take "before" screenshots of every page and dialog, on computer and phone widths.
 
 ### PPE (done)

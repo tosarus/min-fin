@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from 'antd';
 import { Link } from 'wouter';
 import { useAuth } from '../../auth';
-import { Logo, LogoutButton, useAppInfo } from '../../common';
+import { Logo, LogoutButton, useAppInfo, UserAvatar } from '../../common';
 import { listSystemPages } from '../listViews';
 import styles from './App.module.css';
 import { useIsCurrentPage } from './useIsCurrentPage';
@@ -41,7 +41,12 @@ export const Header = ({ expanded, title }: HeaderProps) => {
           </Link>
         );
       })}
-      {isAuthenticated && <LogoutButton className={styles.action} size="large" type="text" />}
+      {isAuthenticated && (
+        <>
+          <LogoutButton className={styles.action} size="large" type="text" />
+          <UserAvatar size={36} />
+        </>
+      )}
     </header>
   );
 };

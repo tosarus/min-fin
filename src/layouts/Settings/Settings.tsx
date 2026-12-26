@@ -1,8 +1,9 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { Box, Typography, TypographyProps } from '@mui/material';
-import { Footer, LogoutButton, Title, useDispatchedRender, useIsPhone } from '../../common';
+import { Footer, Title, useDispatchedRender, useIsPhone } from '../../common';
 import { Actions, Selectors } from '../../store';
+import { SignedInUser } from './SignedInUser';
 import { TransactionManager } from './TransactionManager';
 import { UserListTable } from './UserListTable';
 import { WorkbookListTable } from './WorkbookListTable';
@@ -47,7 +48,8 @@ export const Settings = () => {
       )}
       {isPhone && (
         <>
-          <LogoutButton block size="large" />
+          <Separator />
+          <SignedInUser />
           <Footer />
         </>
       )}

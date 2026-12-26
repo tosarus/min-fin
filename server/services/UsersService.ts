@@ -1,5 +1,6 @@
 import { Service } from 'typedi';
 import { AccountType, UserInfo, WorldUpdate } from '@shared/types';
+import { AuthUser } from '../auth';
 import { isAdmin } from '../database';
 import { AppError } from '../errors';
 import {
@@ -14,9 +15,17 @@ import { BaseService } from './BaseService';
 
 @Service()
 export class UsersService extends BaseService {
-  async getOrAdd(email: string, creator: (email: string) => Promise<Partial<UserInfo>>): Promise<UserInfo> {
+  /** Finds or adds the user who signed in. The name can be edited in the app, so only the picture follows Google. */
+  async getOrAdd({ email, name, picture }: AuthUser): Promise<UserInfo> {
     const repository = this.resolve(UserRepository);
-    return (await repository.findByEmail(email)) || (await repository.create(await creator(email)));
+    const user = await repository.findByEmail(email);
+    if (!user) {
+      return await repository.create({ email, name, picture });
+    }
+    if (picture && picture !== user.picture) {
+      return await repository.update(email, { picture });
+    }
+    return user;
   }
 
   async checkAllowed(email: string) {

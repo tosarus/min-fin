@@ -6,6 +6,36 @@ import { UsersService } from './UsersService';
 
 vi.mock('../database/db', () => ({ createDb: vi.fn(), isAdmin: () => false, getPool: vi.fn() }));
 
+describe('getOrAdd', () => {
+  const google = { email: 'me@test', name: 'Google Name', picture: 'new.png' };
+  const saved = { email: 'me@test', name: 'My Name', picture: 'old.png' } as UserInfo;
+
+  const signIn = async (user: UserInfo | null, picture?: string) => {
+    vi.spyOn(UserRepository.prototype, 'findByEmail').mockResolvedValue(user);
+    const create = vi.spyOn(UserRepository.prototype, 'create').mockResolvedValue(saved);
+    const update = vi.spyOn(UserRepository.prototype, 'update').mockResolvedValue({ ...saved, ...google });
+    await new UsersService(new QueryManager()).getOrAdd({ ...google, picture });
+    return { create: create.mock.calls, update: update.mock.calls };
+  };
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('adds a new user', async () => {
+    expect(await signIn(null, 'new.png')).toEqual({ create: [[google]], update: [] });
+  });
+
+  it('saves a new picture and keeps the name', async () => {
+    expect(await signIn(saved, 'new.png')).toEqual({ create: [], update: [['me@test', { picture: 'new.png' }]] });
+  });
+
+  it('saves nothing when the picture is the same or missing', async () => {
+    expect(await signIn(saved, 'old.png')).toEqual({ create: [], update: [] });
+    expect(await signIn(saved)).toEqual({ create: [], update: [] });
+  });
+});
+
 describe('checkAllowed', () => {
   const check = (user: Partial<UserInfo> | null) => {
     vi.spyOn(UserRepository.prototype, 'findByEmail').mockResolvedValue(user as UserInfo | null);

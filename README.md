@@ -8,7 +8,8 @@ Web-app for Mini Finance
 
 React SPA built with [Vite][1], Express API server in `server/`, shared types and calc engine in `shared/`.
 
-> yarn dev — client on :3000 (proxies `/api` to :3010), server on :3010
+> yarn dev — client on :3000 with made-up data from a preview server on :3010
+> yarn dev:db — the same with the real server and a database, see Database
 > yarn build — client + server into `dist/`
 > yarn test — vitest
 > yarn lint — ESLint and formatting
@@ -16,11 +17,9 @@ React SPA built with [Vite][1], Express API server in `server/`, shared types an
 
 GitHub runs lint, tests and the build on every push, see `.github/workflows/checks.yml` and the Actions tab.
 
-### Preview
+### Local development
 
-> yarn dev:preview
-
-Opens the app at `http://localhost:3000` with made-up data, without a database, `.env` or Google. Changes are lost when it stops. Import and export don't work there.
+`yarn dev` opens the app at `http://localhost:3000` with made-up data, without a database, `.env` or Google. Changes are lost when it stops. Import and export don't work there.
 
 To see what a new user sees, open `/api/auth/login?user=new`.
 
@@ -30,17 +29,17 @@ Render runs `master`. [Heroku][3] still runs the `old-host` branch with its own 
 
 ### Database
 
-Postgres on Render, `min-fin-db`. Most local work doesn't need it, see Preview. To run `yarn dev` with real data, put the external address of the PPE database into .env as `DATABASE_URL`, never the one of production:
+Postgres on Render, `min-fin-db`. It isn't reachable from outside Render, and local work doesn't need it. If you ever have to run `yarn dev:db` with real data, use the PPE database, never the one of production:
 
-- In Render, allow only your own IP address under min-fin-db > Info > Networking.
-- Take the external address from min-fin-db > Connect and change the database name at the end to `min_fin_ppe`.
-- Add `PGSSLMODE=no-verify` to .env.
+- In Render, allow only your own IP address under min-fin-db > Info > Networking. Remove it again afterwards.
+- Take the external address from min-fin-db > Connect, change the database name at the end to `min_fin_ppe`, and put it into .env as `DATABASE_URL`.
+- Add `PGSSLMODE=no-verify` to .env, and the settings under Authentication.
 
 Pending migrations run on every server start. Add `RUN_MIGRATIONS=skip` to .env to disable that.
 
 ### Authentication
 
-Sign-in with [Google][4]. The session is a signed cookie that lasts 30 days. Settings, in .env for local work:
+Sign-in with [Google][4]. The session is a signed cookie that lasts 30 days. Settings, in .env for `yarn dev:db`:
 
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the OAuth client in Google Cloud. Its redirect addresses must include `http://localhost:3000/api/auth/callback`.
 - `SESSION_SECRET`: random text of at least 32 characters, e.g. from `openssl rand -base64 32`. Changing it signs everyone out.
@@ -54,7 +53,7 @@ The footer shows the version from `package.json` and the commit, which links to 
 
 ### PPE
 
-A second Render service, `min-fin-ppe`, to try a branch before it goes to `master`. It's deployed on demand and uses its own database, `min_fin_ppe`, in the same Postgres as production. The setting `APP_ENV=PPE` turns the header and the tab icon orange. Never set it in production.
+A second Render service, `min-fin-ppe`, to try a branch before it goes to `master`. It's deployed on demand and uses its own database, `min_fin_ppe`, in the same Postgres as production. The setting `APP_ENV=PPE` marks the page with an orange strip and logo, and the browser tab with an orange icon. Never set it in production.
 
 To fill or refresh it with a copy of production, run this in a codespace:
 

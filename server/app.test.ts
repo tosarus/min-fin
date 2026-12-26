@@ -62,6 +62,13 @@ describe('createApp', () => {
     }
   );
 
+  it('allows profile pictures from Google and keeps the other security rules', async () => {
+    const policy = (await fetch(base + '/api/workbooks')).headers.get('content-security-policy')?.split(';');
+    expect(policy).toContain("img-src 'self' data: https://*.googleusercontent.com");
+    expect(policy).toContain("script-src 'self'");
+    expect(policy).toContain("default-src 'self'");
+  });
+
   it('refuses changes from another site', async () => {
     expect(await status('POST', '/api/auth/logout', { origin: 'https://evil.test' })).toBe(403);
     expect(await status('POST', '/api/auth/logout', { origin: ORIGIN })).toBe(204);

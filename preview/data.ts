@@ -13,6 +13,10 @@ export interface PreviewData {
 }
 
 export const OWNER = 'alex@example.com';
+// a drawn face in place of a Google picture
+const PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path fill="#9fc6e8" d="M0 0h96v96H0z"/><circle cx="48" cy="38" r="18" fill="#f3cfa9"/><path fill="#2f5d7c" d="M12 96a36 34 0 0 1 72 0z"/></svg>'
+)}`;
 export const NEW_USER = 'sam@example.com';
 
 const MONTHS = 14;
@@ -152,7 +156,7 @@ export function createData(today: string): PreviewData {
   ];
   const workbook_id = workbooks[0].id;
   const users: UserInfo[] = [
-    { email: OWNER, name: 'Alex Sample', picture: '', is_admin: true, allowed: true, active_workbook: workbook_id },
+    { email: OWNER, name: 'Alex Sample', picture: PICTURE, is_admin: true, allowed: true, active_workbook: workbook_id },
     { email: NEW_USER, name: 'sam newcomer', picture: '', is_admin: false, allowed: false, active_workbook: '' },
   ];
 
