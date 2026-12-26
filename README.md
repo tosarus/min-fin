@@ -26,17 +26,17 @@ To see what a new user sees, open `/api/auth/login?user=new`.
 
 ### Deployment
 
-Moving from [Heroku][3], which runs the `old-host` branch, to Render, which will run `master`. See [the plan](docs/plan-hosting-and-auth.md).
+Render runs `master`. [Heroku][3] still runs the `old-host` branch with its own copy of the data, until it's retired. See [the plan](docs/plan-hosting-and-auth.md).
 
 ### Database
 
-Postgres heroku instance. Get connection string as:
+Postgres on Render, `min-fin-db`. Most local work doesn't need it, see Preview. To run `yarn dev` with real data, put the external address of the PPE database into .env as `DATABASE_URL`, never the one of production:
 
-> heroku config | grep DATABASE_URL
+- In Render, allow only your own IP address under min-fin-db > Info > Networking.
+- Take the external address from min-fin-db > Connect and change the database name at the end to `min_fin_ppe`.
+- Add `PGSSLMODE=no-verify` to .env.
 
-Add `PGSSLMODE=no-verify ` to .env
-
-Pending migrations run on every server start. Add `RUN_MIGRATIONS=skip` to .env to disable that, e.g. when developing against the Heroku database.
+Pending migrations run on every server start. Add `RUN_MIGRATIONS=skip` to .env to disable that.
 
 ### Authentication
 
