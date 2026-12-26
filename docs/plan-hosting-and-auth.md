@@ -1,6 +1,6 @@
 # Plan: move to Render and replace Auth0
 
-Status: in progress, 2026-12-24. The code for both parts is written. Next: B1 and a local test on `fixes`, then merge, then A2, A3 and A4. The UI work has its own plan: [plan-ui-refresh.md](plan-ui-refresh.md).
+Status: in progress, 2026-12-25. The app runs on Render at `https://min-fin.aristos.dev`, with a copy of the Heroku data and Google sign-in. Both parts are done. Heroku still runs as a fallback, see A6 and A7. The UI work has its own plan: [plan-ui-refresh.md](plan-ui-refresh.md).
 
 ## Goal
 
@@ -43,7 +43,7 @@ Status: in progress, 2026-12-24. The code for both parts is written. Next: B1 an
 
 The sign-in code is in part B. No change is needed for database encryption. Production already uses TLS without checking the certificate, and Render's internal connections support [TLS with self-signed certificates](https://render.com/docs/postgresql-creating-connecting).
 
-### A2. Create the database (you)
+### A2. Create the database (done)
 
 In Render, create a Postgres database:
 
@@ -53,7 +53,7 @@ In Render, create a Postgres database:
 
 Don't create the web service yet. The app creates its own tables on first start, and the copy needs an empty database.
 
-### A3. Copy the data (you, in a codespace)
+### A3. Copy the data (done, in a codespace)
 
 This only reads from Heroku, so the app there keeps running. `pg_dump` has to be at least as new as Heroku's Postgres, so install version 18:
 
@@ -110,7 +110,7 @@ diff <(psql "$OLD" -Atf /tmp/check.sql) <(psql "$NEW" -Atf /tmp/check.sql) && ec
 
 Then run `rm /tmp/min-fin.dump`, because it holds all your data. In Render, limit the database's external access to your own IP address. By default any address may try to connect.
 
-### A4. Create the web service (you)
+### A4. Create the web service (done)
 
 Do B1 first. Then create the service from the GitHub repository, branch `master` with the new sign-in merged, in the same region as the database:
 
@@ -125,30 +125,32 @@ Do B1 first. Then create the service from the GitHub repository, branch `master`
 | `ADMIN_INIT_LIST` | Same as on Heroku |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From B1 |
 | `SESSION_SECRET` | Random text of at least 32 characters, such as the output of `openssl rand -base64 32`. Changing it signs everyone out. |
-| `TRUST_PROXY` | `3`, then measure it as described below |
+| `TRUST_PROXY` | `2`, measured on 2026-12-25 as described below |
+| `APP_URL` | `https://min-fin.aristos.dev` |
 
 - Don't set `NODE_ENV` yourself. Render sets it when the app runs. If it's also set during the build, the build tools aren't installed.
 - Don't use an `/api` address for the health check. Render checks [every few seconds](https://render.com/docs/health-checks), and our API allows 100 requests per 15 minutes.
 - The app doesn't start if one of the Google or session settings is missing. The log names it.
-- `APP_URL` is only needed with your own domain. Otherwise the app uses the address that Render gives it.
-- Once you know the address, add `https://<render-address>/api/auth/callback` to the redirect addresses in Google.
+- `APP_URL` is only needed with your own domain. Otherwise the app uses the address that Render gives it. Signing in and saving only work at this one address.
+- Add `<APP_URL>/api/auth/callback` to the redirect addresses in Google.
+- The app has its own domain because Chrome showed a "Dangerous site" warning for the new `onrender.com` address. In Cloudflare it's a `CNAME` to `min-fin.onrender.com`, set to **DNS only**. Turning the Cloudflare proxy on would change `TRUST_PROXY`.
 
-**Measure `TRUST_PROXY`.** [Others report 3](https://docs.webdecoy.com/installation/render/), but Render doesn't document it:
+**Measure `TRUST_PROXY`.** Render doesn't document it. Repeat this if the address or the Cloudflare setting changes:
 
 1. Set `LOG_FORMAT` to `ip=:remote-addr forwarded=":req[x-forwarded-for]" :url`.
-2. Run `curl -H "X-Forwarded-For: 1.2.3.4" https://<render-address>/api/public/version` and look at the log.
+2. Run `curl -H "X-Forwarded-For: 1.2.3.4" https://min-fin.aristos.dev/api/public/version` and look at the log.
 3. The number is right when `ip` shows your own public address. If it shows a proxy, raise the number; if it shows `1.2.3.4`, lower it.
 4. Remove `LOG_FORMAT`.
 
 ### A5. Check the app
 
-- [ ] Sign in and see the same net worth and account balances as on Heroku.
-- [ ] Add, edit and delete a transaction. Adding one also proves that new ids work.
-- [ ] The footer shows the deployed commit.
-- [ ] Reload the page and still be signed in, then sign out.
+- [x] Sign in and see the same net worth and account balances as on Heroku.
+- [x] Add, edit and delete a transaction. Adding one also proves that new ids work.
+- [x] The footer shows the deployed commit.
+- [x] Reload the page and still be signed in, then sign out.
 - [ ] Sign in with a second Google account that isn't approved, and see only "Please contact site administration".
 - [ ] Import a CSV file.
-- [ ] Restart the service and check that it starts cleanly and you're still signed in.
+- [x] Restart the service and check that it starts cleanly and you're still signed in.
 
 ### A6. While both run
 
@@ -182,13 +184,13 @@ Do B1 first. Then create the service from the GitHub repository, branch `master`
 - **Tokens in `localStorage`:** any script running on the page could read them. The new cookie can't be read by scripts.
 - **Unverified emails:** the server trusts the email it gets from Auth0 without checking that it was verified. Google's `email_verified` is now required.
 
-### B1. Set up Google (you)
+### B1. Set up Google (done)
 
 1. In Google Cloud, create a project and an OAuth client of type "Web application".
 2. Request only `openid`, `email` and `profile`. With just these, Google's [test-user limits don't apply](https://support.google.com/cloud/answer/15549945).
 3. Add these redirect addresses. They must match exactly:
    - `http://localhost:3000/api/auth/callback`
-   - `https://<render-address>/api/auth/callback`, once the web service exists
+   - `https://min-fin.aristos.dev/api/auth/callback`
 4. Check that your email in the `users` table is exactly the Google account you'll use, including upper and lower case. Your data is tied to it.
 
 The client id and secret go into the settings in A4, and into your local `.env` together with a `SESSION_SECRET`.
@@ -248,7 +250,7 @@ Checked once in Chrome, with a test database and a fake Google: the whole login,
 
 A user who isn't approved is also refused in `server/app.test.ts`, on one route of every data controller. Add new data controllers to its list.
 
-Still to try with the real Google, before merging: after B1, run `yarn dev`, sign in, reload and sign out. The local `.env` points to the Heroku database, so anything you save there is real data. Then follow A5 on Render.
+Tried with the real Google, locally and on Render. The local `.env` points to the Heroku database, so anything saved there is only on Heroku.
 
 ### B7. Finish
 
@@ -270,5 +272,5 @@ Still to try with the real Google, before merging: after B1, run `yarn dev`, sig
 
 ## Still to confirm
 
-- [ ] Keep the free Render address, or buy a domain? With your own domain, the address would stay the same if you ever move again. It can also be added later, but then `APP_URL` and the Google redirect address have to change too.
-- [ ] Which Render region is closest to you?
+- [x] Own domain or the free Render address? `min-fin.aristos.dev`, which stays the same if you ever move again.
+- [x] Render region: Oregon.
