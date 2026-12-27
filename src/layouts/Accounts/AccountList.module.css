@@ -1,0 +1,71 @@
+.list {
+  flex: 0 0 22.5%;
+  min-width: 270px;
+  padding: 16px 12px;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.list h2 {
+  margin: 0 0 8px;
+  padding: 0 10px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.list .item {
+  min-height: 40px;
+  margin: 0 0 2px;
+}
+
+.list .total {
+  font-weight: 600;
+}
+
+.total > :last-child {
+  font-size: 16px;
+}
+
+.group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+/* the text ends where the amounts do */
+.groupHeader > :last-child {
+  padding-inline: 9px;
+}
+
+.groupHeader h3 {
+  margin: 0;
+}
+
+.groupHeader h3 button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.groupHeader h3 svg {
+  font-size: 10px;
+}

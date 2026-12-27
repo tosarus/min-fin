@@ -1,52 +1,30 @@
-import React, { useMemo, useState } from 'react';
-import { Box, Divider } from '@mui/material';
-import { SxProps } from '@mui/system';
-import { AmountSpan, RoundedLink, Title } from '../../common';
+import React, { useMemo } from 'react';
+import { AmountSpan, RoundedLink } from '../../common';
 import { Account, AccountType, getAssetAccountTypes, getPublicAccountTypes } from '../../types';
 import { Links } from '../listViews';
 import { getTotalForAccounts } from '../utils';
-import { AccountEditor } from './AccountEditor';
+import styles from './AccountList.module.css';
 import { AccountListGroup } from './AccountListGroup';
 
 interface AccountListProps {
   accounts: Account[];
-  sx?: SxProps;
-  onSubmit: (account: Partial<Account>) => void;
+  onAdd: (type: AccountType) => void;
 }
 
-export const AccountList = ({ sx, accounts, onSubmit }: AccountListProps) => {
-  const [editable, setEditable] = useState<Partial<Account>>();
+/** The column on the left. On a phone it's PhoneAccountList. */
+export const AccountList = ({ accounts, onAdd }: AccountListProps) => {
   const total = useMemo(() => getTotalForAccounts(accounts, ...getAssetAccountTypes()), [accounts]);
 
-  const handleAdd = (type: AccountType) => {
-    setEditable({ type });
-  };
-
-  const handleSubmit = (account: Partial<Account>) => {
-    onSubmit(account);
-    setEditable(undefined);
-  };
-
-  const handleClose = () => {
-    setEditable(undefined);
-  };
-
   return (
-    <Box sx={{ ...sx, display: 'flex', flexDirection: 'column', borderRight: '1px solid rgb(0, 0, 0, 0.1)' }}>
-      <Title>Accounts</Title>
-      {editable && <AccountEditor account={editable} onClose={handleClose} onSubmit={handleSubmit} />}
-      <RoundedLink href={Links.accounts()}>
+    <div className={styles.list}>
+      <h2>Accounts</h2>
+      <RoundedLink className={`${styles.item} ${styles.total}`} href={Links.accounts()}>
         <span>Net Worth</span>
         <AmountSpan amount={total} />
       </RoundedLink>
-      <Box sx={{ overflowY: 'auto', flex: '1 1 auto' }}>
-        {getPublicAccountTypes().map((type, i) => (
-          <React.Fragment key={i}>
-            <Divider sx={{ mb: 1 }} />
-            <AccountListGroup accounts={accounts} type={type} onAdd={handleAdd} />
-          </React.Fragment>
-        ))}
-      </Box>
-    </Box>
+      {getPublicAccountTypes().map((type) => (
+        <AccountListGroup key={type} accounts={accounts} type={type} onAdd={onAdd} />
+      ))}
+    </div>
   );
 };

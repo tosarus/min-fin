@@ -62,4 +62,10 @@
   .fields {
     grid-template-columns: 1fr;
   }
+
+  /* four types fit on the smallest phones */
+  .fields.fields :global(.ant-segmented-item-label) {
+    padding: 0 4px;
+    font-size: 15px;
+  }
 }

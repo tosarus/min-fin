@@ -1,24 +1,30 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Redirect, Route, Switch } from 'wouter';
-import { Box } from '@mui/material';
-import { SxProps } from '@mui/system';
+import { Redirect, Route, Switch, useRoute } from 'wouter';
+import { BackButton, Title, useIsPhone } from '../../common';
 import { Actions, Selectors } from '../../store';
-import { Account, getPublicAccountTypes } from '../../types';
+import { Account, AccountType, getPublicAccountTypes } from '../../types';
 import { TransactionList } from '../Transactions';
 import { Links, Routes } from '../listViews';
+import { AccountEditor } from './AccountEditor';
 import { AccountList } from './AccountList';
 import { AccountPage } from './AccountPage';
+import styles from './Accounts.module.css';
+import { PhoneAccountList } from './PhoneAccountList';
 
 export const Accounts = () => {
   const accounts = useSelector(Selectors.currentAccounts) ?? [];
   const workbook = useSelector(Selectors.activeWorkbook);
   const dispatch = useDispatch();
+  const isPhone = useIsPhone();
+  const [isList] = useRoute(Links.accounts());
+  const [newType, setNewType] = useState<AccountType>();
 
   const handleSubmit = (account: Partial<Account>) => {
     if (workbook) {
       dispatch(Actions.saveAccount({ workbookId: workbook.id, account }));
     }
+    setNewType(undefined);
   };
 
   const handleRemove = (account: Account) => {
@@ -27,29 +33,63 @@ export const Accounts = () => {
     }
   };
 
-  const sxLeft: SxProps = { pl: 2, flex: '1 0 22.5%', minWidth: 300, overflowY: 'auto' };
-  const sxRight: SxProps = { pl: 2, flex: '1 1 77.5%', minWidth: 0, display: 'flex', flexFlow: 'column' };
+  const toList = <Redirect to={Links.accounts()} replace />;
+
+  const accountRoute = (
+    <Route path={Routes.AccountsView}>
+      {(params) => {
+        const account = accounts.find((acc) => acc.id === params.id);
+        if (!account || !getPublicAccountTypes().includes(account.type)) {
+          return toList;
+        }
+        return <AccountPage account={account} onRemove={handleRemove} onSubmit={handleSubmit} />;
+      }}
+    </Route>
+  );
+
+  const editor = newType && (
+    <AccountEditor account={{ type: newType }} onClose={() => setNewType(undefined)} onSubmit={handleSubmit} />
+  );
+
+  if (isPhone) {
+    return (
+      <>
+        {editor}
+        {/* only hidden, so that it's in the same place after going back */}
+        <div className={styles.screen} hidden={!isList}>
+          <PhoneAccountList accounts={accounts} onAdd={setNewType} />
+        </div>
+        {!isList && (
+          <div className={styles.screen}>
+            <Switch>
+              {accountRoute}
+              <Route path={Routes.Transactions}>
+                <Title>
+                  <BackButton href={Links.accounts()} />
+                  All transactions
+                </Title>
+                <TransactionList />
+              </Route>
+            </Switch>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'row', overflow: 'hidden', pr: 2 }}>
-      <AccountList sx={sxLeft} accounts={accounts} onSubmit={handleSubmit} />
-      <Box sx={sxRight}>
+    <div className={styles.page}>
+      {editor}
+      <AccountList accounts={accounts} onAdd={setNewType} />
+      <div className={styles.right}>
         <Switch>
-          <Route path={Routes.AccountsView}>
-            {(params) => {
-              const account = accounts.find((acc) => acc.id === params.id);
-              if (!account || !getPublicAccountTypes().includes(account.type)) {
-                return <Redirect to={Links.accounts()} />;
-              } else {
-                return <AccountPage account={account} onRemove={handleRemove} onSubmit={handleSubmit} />;
-              }
-            }}
-          </Route>
-          <Route path={Routes.Accounts}>
+          {accountRoute}
+          <Route path={Routes.Transactions}>{toList}</Route>
+          <Route path={Links.accounts()}>
             <TransactionList />
           </Route>
         </Switch>
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 };

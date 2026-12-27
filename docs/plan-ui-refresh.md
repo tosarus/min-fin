@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status: PPE runs at `https://min-fin-ppe.onrender.com` and steps 1 to 3 are done, 2026-12-26. Next is step 4. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
+Status: PPE runs at `https://min-fin-ppe.onrender.com` and steps 1 to 4 are done, 2026-12-26. Next is step 5. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
 
 ## Goal
 
@@ -152,13 +152,13 @@ Check that a transaction added on PPE does **not** show up in production.
 - the marking of pending rows
 - the header staying visible while scrolling
 
-On a phone, the same component shows the rows as a list. `EditorDialog` is full screen there, so all editors get it at once. The phone list only gets enough room in step 4, when accounts and transactions become separate screens.
+On a phone, the same component shows the rows as a list. `EditorDialog` is full screen there, so all editors get it at once.
 
-### 4. Accounts and transactions (large)
+### 4. Accounts and transactions (large, done)
 
-- [ ] Account list with groups, balances and net worth.
-- [ ] Account details.
-- [ ] Phone: separate list and account screens, with back navigation.
+- [x] Account list with groups, balances and net worth.
+- [x] Account details.
+- [x] Phone: separate list and account screens, with back navigation. Back returns to the page you came from, which can also be Budgets, and closes an open editor first.
 - [x] Between 768 and 1100 px wide, the transaction table was wider than its space, so the amounts were cut off (fixed in step 3).
 - [x] Correct misspelled labels, such as "Expence Categories" and "Beginning Balace" (done in step 3). Only the displayed text changes, because the stored values can't change without a data migration.
 - [x] Transaction editor (done in step 3). These must keep working:
@@ -166,7 +166,7 @@ On a phone, the same component shows the rows as a list. `EditorDialog` is full 
   - A known description fills in the category, type, and for recurring ones the amount and tags.
   - "Save" stays disabled until the form is valid and something has changed.
   - A tag that was typed but not confirmed is kept when you leave the field.
-- [ ] In `AccountBudgetDetails`, turn the tag totals into a normal list first. Today the page of a category crashes for a month with tags in Safari older than 18.4.
+- [x] In `AccountBudgetDetails`, turn the tag totals into a normal list first. The page of a category crashed for a month with tags in Safari older than 18.4.
 
 ### 5. Budgets (medium)
 

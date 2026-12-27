@@ -9,6 +9,20 @@
   font-size: 14px;
 }
 
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
 .scroller {
   min-height: 0;
   overflow: auto;
@@ -95,7 +109,18 @@ button.row:last-child {
   border-top: 1px solid var(--color-border);
 }
 
+/* too low for a table that scrolls on its own, so the whole page does */
+@media (max-height: 599.98px) {
+  .card {
+    flex: none;
+  }
+}
+
 @media (max-width: 767.98px) {
+  .card {
+    scroll-margin-top: 12px;
+  }
+
   .card .pagination {
     justify-content: center;
     padding: 10px 12px;

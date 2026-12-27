@@ -1,10 +1,6 @@
 import React, { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { Button } from '@mui/material';
-import { Title } from '../../common';
-import { Actions, Selectors } from '../../store';
 import { Account, AccountType, CashFlow, getAssetAccountTypes, TransactionType } from '../../types';
-import { Contract, ContractEditor, fromCashFlow, fromContract } from '../Contract';
+import { fromCashFlow, TransactionEditor } from '../Contract';
 import { CashFlowTable } from './CashFlowTable';
 
 interface CashFlowListProps {
@@ -12,15 +8,8 @@ interface CashFlowListProps {
 }
 
 export const CashFlowList = ({ account }: CashFlowListProps) => {
-  const accounts = useSelector(Selectors.currentAccounts) ?? [];
-  const workbook = useSelector(Selectors.activeWorkbook);
-  const dispatch = useDispatch();
   const [editable, setEditable] = useState<Partial<CashFlow>>();
   const isAsset = getAssetAccountTypes().includes(account.type);
-
-  const handleEdit = (flow: CashFlow) => {
-    setEditable(flow);
-  };
 
   const handleAdd = () => {
     if (isAsset) {
@@ -32,39 +21,10 @@ export const CashFlowList = ({ account }: CashFlowListProps) => {
     }
   };
 
-  const handleClose = () => {
-    setEditable(undefined);
-  };
-
-  const handleSubmit = (contract: Contract) => {
-    if (workbook) {
-      dispatch(Actions.saveTransaction({ workbookId: workbook.id, trans: fromContract(accounts, contract) }));
-    }
-    setEditable(undefined);
-  };
-
-  const handleRemove = (tranId?: string) => {
-    if (workbook && tranId) {
-      dispatch(Actions.removeTransaction({ workbookId: workbook.id, id: tranId }));
-    }
-    setEditable(undefined);
-  };
-
   return (
     <>
-      <Title>
-        <span>Transactions</span>
-        <Button onClick={handleAdd}>Add</Button>
-      </Title>
-      {editable && (
-        <ContractEditor
-          contract={fromCashFlow(editable)}
-          onClose={handleClose}
-          onSubmit={handleSubmit}
-          onRemove={handleRemove}
-        />
-      )}
-      <CashFlowTable account={account} onEdit={handleEdit} />
+      {editable && <TransactionEditor contract={fromCashFlow(editable)} onClose={() => setEditable(undefined)} />}
+      <CashFlowTable account={account} onAdd={handleAdd} onEdit={setEditable} />
     </>
   );
 };

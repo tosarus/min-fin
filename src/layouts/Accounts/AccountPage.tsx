@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useLocation } from 'wouter';
-import { Box } from '@mui/material';
 import { Account } from '../../types';
 import { CashFlowList } from '../CashFlows';
 import { Links } from '../listViews';
@@ -17,10 +16,6 @@ export const AccountPage = ({ account, onRemove, onSubmit }: AccountPageProps) =
   const [editable, setEditable] = useState<Partial<Account>>();
   const [, setLocation] = useLocation();
 
-  const handleEdit = (acc: Account) => {
-    setEditable(acc);
-  };
-
   const handleClose = () => {
     setEditable(undefined);
   };
@@ -32,16 +27,16 @@ export const AccountPage = ({ account, onRemove, onSubmit }: AccountPageProps) =
 
   const handleRemove = () => {
     onRemove(account);
-    setLocation(Links.accounts());
+    setLocation(Links.accounts(), { replace: true });
   };
 
   return (
-    <Box sx={{ display: 'flex', flexFlow: 'column', overflowY: 'auto' }}>
+    <>
       {editable && (
         <AccountEditor account={editable} onClose={handleClose} onSubmit={handleSubmit} onRemove={handleRemove} />
       )}
-      {account && <AccountDetails account={account} onEdit={handleEdit} />}
-      {account && <CashFlowList account={account} />}
-    </Box>
+      <AccountDetails account={account} onEdit={setEditable} />
+      <CashFlowList account={account} />
+    </>
   );
 };

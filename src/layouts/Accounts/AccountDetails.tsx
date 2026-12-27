@@ -1,42 +1,62 @@
 import React from 'react';
+import { Button } from 'antd';
 import { useRoute } from 'wouter';
-import { Box } from '@mui/material';
-import { Title } from '../../common';
+import { BackButton, Title, useIsPhone } from '../../common';
 import { Account, getAssetAccountTypes } from '../../types';
-import { Routes } from '../listViews';
+import { Links, Routes } from '../listViews';
 import { formatMonth } from '../utils';
 import { AccountAssetDetails } from './AccountAssetDetails';
 import { AccountBudgetDetails } from './AccountBudgetDetails';
-import { AccountDetailsButtons } from './AccountDetailsButtons';
+import { AccountMonths } from './AccountMonths';
+import styles from './Accounts.module.css';
 
 interface AccountDetailsProps {
   account: Account;
   onEdit: (account: Account) => void;
 }
 
-function formatTitle(name: string, month?: string) {
-  if (!month) {
-    return name;
-  }
-
-  return `${name} in ${formatMonth(month)}`;
-}
-
 export const AccountDetails = ({ account, onEdit }: AccountDetailsProps) => {
   const [, params] = useRoute(Routes.AccountsView);
+  const isPhone = useIsPhone();
+  const month = params?.month;
   const isAsset = getAssetAccountTypes().includes(account.type);
 
+  const edit = !month && (
+    <Button className={styles.edit} onClick={() => onEdit(account)} type="link">
+      Edit
+    </Button>
+  );
+  const months = month && <AccountMonths accountId={account.id} month={month} />;
+  const figures = isAsset ? (
+    <AccountAssetDetails account={account} />
+  ) : (
+    <AccountBudgetDetails account={account} month={month} />
+  );
+
+  if (isPhone) {
+    return (
+      <>
+        <Title>
+          <BackButton href={Links.accounts()} />
+          {account.name}
+          {edit}
+        </Title>
+        <section className={styles.details}>
+          {months}
+          {figures}
+        </section>
+      </>
+    );
+  }
+
   return (
-    <Box sx={{ mb: 2 }}>
+    <section className={styles.details}>
       <Title>
-        <span>{formatTitle(account.name, params?.month)}</span>
-        <AccountDetailsButtons account={account} month={params?.month} onEdit={onEdit} />
+        {month ? `${account.name} in ${formatMonth(month)}` : account.name}
+        {edit}
+        {months}
       </Title>
-      {isAsset ? (
-        <AccountAssetDetails account={account} />
-      ) : (
-        <AccountBudgetDetails account={account} month={params?.month} />
-      )}
-    </Box>
+      {figures}
+    </section>
   );
 };

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pagination } from 'antd';
+import { Button, Pagination } from 'antd';
+import { PlusOutlined } from '@ant-design/icons';
 import styles from './DataTable.module.css';
+import { FloatingButton } from './FloatingButton';
 import { getCurrentPage, getPageItems, PAGE_SIZES, Paging } from './paging';
 import { useIsPhone } from './useMediaQuery';
 
@@ -18,13 +20,17 @@ interface DataTableProps<T> {
   isMuted: (item: T) => boolean;
   items: T[];
   listId: string;
+  onAdd: () => void;
   onEdit: (item: T) => void;
   /** One item on a phone, where the table becomes a list. */
   renderCard: (item: T) => React.ReactNode;
+  title: string;
 }
 
-export function DataTable<T>({ columns, isMuted, items, listId, onEdit, renderCard }: DataTableProps<T>) {
+export function DataTable<T>(props: DataTableProps<T>) {
+  const { columns, isMuted, items, listId, onAdd, onEdit, renderCard, title } = props;
   const isPhone = useIsPhone();
+  const card = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [paging, setPaging] = useState<Paging>({ listId, page: 1, pageSize: PAGE_SIZES[0] });
   const { pageSize } = paging;
@@ -37,12 +43,26 @@ export function DataTable<T>({ columns, isMuted, items, listId, onEdit, renderCa
 
   const handlePaging = (newPage: number, newSize: number) => {
     setPaging({ listId, page: newSize === pageSize ? newPage : 1, pageSize: newSize });
+    if (isPhone) {
+      // the whole page scrolls there, not only the rows
+      card.current?.scrollIntoView();
+    }
   };
 
   const rowClass = (item: T) => `${styles.row} ${isMuted(item) ? styles.muted : ''}`;
 
   return (
-    <div className={styles.card}>
+    <section className={styles.card} ref={card}>
+      {isPhone ? (
+        <FloatingButton onClick={onAdd}>Add</FloatingButton>
+      ) : (
+        <div className={styles.header}>
+          <h2>{title}</h2>
+          <Button icon={<PlusOutlined />} onClick={onAdd} type="primary">
+            Add
+          </Button>
+        </div>
+      )}
       <div className={styles.scroller} ref={scroller}>
         {isPhone ? (
           pageItems.map((item, i) => (
@@ -87,6 +107,6 @@ export function DataTable<T>({ columns, isMuted, items, listId, onEdit, renderCa
         size="small"
         total={items.length}
       />
-    </div>
+    </section>
   );
 }

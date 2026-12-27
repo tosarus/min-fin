@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
-import { Box, Button, styled, Typography } from '@mui/material';
-import { AmountSpan, RoundedLink } from '../../common';
+import React from 'react';
+import { Button } from 'antd';
+import { DownOutlined, RightOutlined } from '@ant-design/icons';
+import { AmountSpan, RoundedLink, useToggle } from '../../common';
 import { Account, AccountType, getAssetAccountTypes } from '../../types';
-import { Links } from '../listViews';
+import { Links, Routes } from '../listViews';
 import { accountTypeName, sortAccounts } from '../utils';
+import styles from './AccountList.module.css';
 
 interface AccountListGroupProps {
   accounts: Account[];
@@ -11,34 +13,34 @@ interface AccountListGroupProps {
   onAdd: (type: AccountType) => void;
 }
 
-const RoundedLinkWithHover = styled(RoundedLink)({
-  '&:hover button': {
-    display: 'block',
-  },
-});
-
 export const AccountListGroup = ({ accounts, type, onAdd }: AccountListGroupProps) => {
   const isAsset = getAssetAccountTypes().includes(type);
-  const [open, setOpen] = useState(isAsset);
-  const toggleOpen = () => setOpen(!open);
+  const [open, toggleOpen] = useToggle(isAsset);
 
   return (
-    <>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-        <Typography variant="h6" onClick={toggleOpen}>
-          {accountTypeName(type, true)}
-        </Typography>
-        <Button size="small" onClick={() => onAdd(type)}>
+    <section className={styles.group}>
+      <div className={styles.groupHeader}>
+        <h3>
+          <button aria-expanded={open} onClick={() => toggleOpen()} type="button">
+            {accountTypeName(type, true)}
+            {open ? <DownOutlined /> : <RightOutlined />}
+          </button>
+        </h3>
+        <Button onClick={() => onAdd(type)} size="small" type="link">
           Add
         </Button>
-      </Box>
+      </div>
       {open &&
         sortAccounts(accounts, type).map((acc) => (
-          <RoundedLinkWithHover key={acc.id} href={Links.accountsView(acc.id)}>
+          <RoundedLink
+            key={acc.id}
+            className={styles.item}
+            href={Links.accountsView(acc.id)}
+            route={Routes.AccountsView.replace(':id', acc.id)}>
             <span>{acc.name}</span>
-            {isAsset ? <AmountSpan amount={acc.balance} /> : <></>}
-          </RoundedLinkWithHover>
+            {isAsset && <AmountSpan amount={acc.balance} />}
+          </RoundedLink>
         ))}
-    </>
+    </section>
   );
 };

@@ -9,10 +9,11 @@ import { formatShortDate, getDisplayName, getFlowAccountFilter, withinMonthFilte
 
 interface CashFlowTableProps {
   account: Account;
+  onAdd: () => void;
   onEdit: (flow: CashFlow) => void;
 }
 
-export const CashFlowTable = ({ account, onEdit }: CashFlowTableProps) => {
+export const CashFlowTable = ({ account, onAdd, onEdit }: CashFlowTableProps) => {
   const [, params] = useRoute(Routes.AccountsView);
   const month = params?.month;
   const accountMap = useSelector(Selectors.currentAccountMap);
@@ -52,8 +53,10 @@ export const CashFlowTable = ({ account, onEdit }: CashFlowTableProps) => {
       isMuted={(flow) => flow.pending}
       items={sortedCashFlows}
       listId={`${account.id} ${month}`}
+      onAdd={onAdd}
       onEdit={onEdit}
       renderCard={renderCard}
+      title="Transactions"
     />
   );
 };

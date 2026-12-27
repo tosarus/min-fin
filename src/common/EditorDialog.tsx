@@ -2,6 +2,7 @@ import React from 'react';
 import { Button, Modal } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
 import styles from './EditorDialog.module.css';
+import { useCloseOnBack } from './useCloseOnBack';
 import { useIsPhone } from './useMediaQuery';
 
 interface EditorDialogProps {
@@ -16,6 +17,7 @@ interface EditorDialogProps {
 /** The fields are placed in two columns, a wide and a narrow one. On a phone it's one column on the full screen. */
 export const EditorDialog = ({ canSubmit, children, title, onClose, onRemove, onSubmit }: EditorDialogProps) => {
   const isPhone = useIsPhone();
+  useCloseOnBack(isPhone, onClose);
 
   const save = (
     <Button block={isPhone} disabled={!canSubmit} onClick={onSubmit} type="primary">

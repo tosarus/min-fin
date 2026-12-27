@@ -20,18 +20,19 @@ export const Links = {
 } as const;
 
 export const Routes = {
-  Accounts: '/accounts/*?',
+  /** The list, an account, a month of an account, and all transactions, which are a separate page on a phone only. */
+  Accounts: /^\/(accounts(\/[^/]+){0,2}|transactions)\/?$/i,
   AccountsView: '/accounts/:id/:month?',
   Budgets: '/budgets/:month?',
   Home: Links.home(),
   Settings: Links.settings(),
   Transactions: Links.transactions(),
-  NotFound: '/:rest',
+  NotFound: '/*',
 } as const;
 
 const createRoutablePage = (
   link: string,
-  route: string,
+  route: string | RegExp,
   component: React.ComponentType,
   name: string,
   icon?: React.ComponentType
@@ -46,9 +47,6 @@ const _newUserPages = [createRoutablePage(Links.home(), Routes.Home, NewUserWarn
 const _systemPages = [createRoutablePage(Links.settings(), Routes.Settings, Settings, 'Settings', SettingOutlined)];
 
 const _homePage = createRoutablePage(Links.home(), Routes.Home, Overview, 'Overview', HomeOutlined);
-
-// not in the menu: Accounts shows the same list, so the old address leads there
-const _transactionsPage = createRoutablePage(Links.transactions(), Routes.Transactions, Overview, 'Transactions');
 
 const _privatePages = [
   createRoutablePage(Links.accounts(), Routes.Accounts, Accounts, 'Accounts', ReadOutlined),
@@ -74,7 +72,6 @@ export const listRoutedPages = (isAuthenticated: boolean, fullContent: boolean) 
   } else if (fullContent) {
     routedPages.push(_homePage);
     routedPages.push(..._privatePages);
-    routedPages.push(_transactionsPage);
     routedPages.push(..._systemPages);
   } else {
     routedPages.push(..._newUserPages);

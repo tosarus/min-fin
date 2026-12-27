@@ -6,10 +6,11 @@ import { Transaction, dateOrderCompare, TransactionType } from '../../types';
 import { formatShortDate, getDisplayName, negateAmount } from '../utils';
 
 interface TransactionTableProps {
+  onAdd: () => void;
   onEdit: (tr: Transaction) => void;
 }
 
-export const TransactionTable = ({ onEdit }: TransactionTableProps) => {
+export const TransactionTable = ({ onAdd, onEdit }: TransactionTableProps) => {
   const accountMap = useSelector(Selectors.currentAccountMap);
   const transactions = useSelector(Selectors.currentTransactions) ?? [];
   const sortedTransactions = useMemo(() => [...transactions].sort(dateOrderCompare), [transactions]);
@@ -46,8 +47,10 @@ export const TransactionTable = ({ onEdit }: TransactionTableProps) => {
       isMuted={(tr) => tr.pending}
       items={sortedTransactions}
       listId="all"
+      onAdd={onAdd}
       onEdit={onEdit}
       renderCard={renderCard}
+      title="Transactions"
     />
   );
 };

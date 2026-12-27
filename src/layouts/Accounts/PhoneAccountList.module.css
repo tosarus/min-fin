@@ -1,0 +1,94 @@
+.card {
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.card.total {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 14px 16px;
+}
+
+.total > :first-child {
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.total .label {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.all {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.all svg {
+  font-size: 12px;
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 4px;
+}
+
+/* the text ends where the amounts do */
+.groupHeader > :last-child {
+  padding-inline: 16px;
+}
+
+.groupHeader h3 {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+.row svg {
+  color: var(--color-text-secondary);
+}
+
+.row.nested {
+  min-height: 48px;
+  padding-left: 32px;
+}
+
+.row.add {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.categories {
+  margin-top: 16px;
+}
