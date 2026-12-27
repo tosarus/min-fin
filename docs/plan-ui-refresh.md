@@ -186,7 +186,7 @@ On a phone, or when there's no room for the columns, the same component shows th
 
 - [x] User and workbook tables, import and export, also at phone width.
 - [x] Make clickable "Yes/No" cells look clickable: a switch for Allowed and a "Make active" button for workbooks. Your own switch is locked, so that you can't take away your own access.
-- [x] Ask for confirmation before removing a workbook, because it deletes everything in it.
+- [x] Ask for confirmation before removing a workbook, because it deletes everything in it. Removing a transaction, budget, account or category asks too.
 
 ### 7. Clean-up (small)
 

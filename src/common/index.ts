@@ -22,6 +22,7 @@ export * from './LoadingDots';
 export * from './LoginLogout';
 export * from './Logo';
 export * from './OpenFileButton';
+export * from './RemoveDialog';
 export * from './ReportSnackbar';
 export * from './TagsSelect';
 export * from './Title';

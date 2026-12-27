@@ -35,7 +35,13 @@ export const AccountEditor = ({ account: { id, name = '', type }, onClose, onSub
       canSubmit={canSubmit}
       onClose={onClose}
       onSubmit={() => formik.handleSubmit()}
-      onRemove={onRemove}>
+      removal={
+        onRemove && {
+          text: 'Its transactions stay, but show "(removed)" instead of this name. This can\'t be undone.',
+          title: `Remove "${name}"?`,
+          onRemove,
+        }
+      }>
       <Segmented
         block
         onChange={(type) => {

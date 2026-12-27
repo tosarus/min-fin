@@ -5,7 +5,14 @@ import { useSelector } from 'react-redux';
 import { AccountSelect, AmountField, DateField, EditorDialog, Field, TagsSelect } from '../../common';
 import { Selectors } from '../../store';
 import { calculateAmount, CashFlow, TransactionType } from '../../types';
-import { getAccountIdsByCategory, getAccountType, getAssetAccountIds, transactionTypes, typeLabel } from '../utils';
+import {
+  formatShortDate,
+  getAccountIdsByCategory,
+  getAccountType,
+  getAssetAccountIds,
+  transactionTypes,
+  typeLabel,
+} from '../utils';
 import { Contract, parseTags, withCalculatedAmount } from './Contract';
 import { applySuggestion, buildSuggestions } from './suggestions';
 
@@ -71,7 +78,14 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
     }
   };
 
-  const handleRemove = contract.id ? () => onRemove(contract.id) : undefined;
+  // the saved values, not the ones being edited
+  const removal = contract.id
+    ? {
+        text: `${formatShortDate(contract.date)}, ${contract.amount}. This can't be undone.`,
+        title: `Remove "${contract.description}"?`,
+        onRemove: () => onRemove(contract.id),
+      }
+    : undefined;
 
   const hasErrors = () => !!Object.values(errors).find((value) => !!value);
   const isTouched = () => !!Object.values(formik.touched).find((value) => !!value);
@@ -83,7 +97,7 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
       canSubmit={canSubmit}
       onClose={onClose}
       onSubmit={() => formik.handleSubmit()}
-      onRemove={handleRemove}>
+      removal={removal}>
       <Field id="account" label="Account" wide>
         <AccountSelect
           id="account"

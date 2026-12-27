@@ -38,9 +38,15 @@ export const BudgetEditor = ({ budget, planned, onClose, onSubmit, onRemove }: B
     formik.setFieldValue('amount', calculateAmount(formik.values.amount)?.amount);
   };
 
-  const handleRemove = budget.id ? () => onRemove(budget.id) : undefined;
-
   const idToAccount = (id: string) => accountMap.get(id)?.name ?? '';
+
+  const removal = budget.id
+    ? {
+        text: `${positiveAmount(budget.amount ?? '')} in ${formatMonth(budget.month)}. The transactions stay.`,
+        title: `Remove budget for ${idToAccount(budget.account_id ?? '')}?`,
+        onRemove: () => onRemove(budget.id),
+      }
+    : undefined;
 
   const hasErrors = () => !!Object.values(formik.errors).find((value) => !!value);
   const isTouched = () => !!Object.values(formik.touched).find((value) => !!value);
@@ -56,7 +62,7 @@ export const BudgetEditor = ({ budget, planned, onClose, onSubmit, onRemove }: B
       canSubmit={canSubmit}
       onClose={onClose}
       onSubmit={() => formik.handleSubmit()}
-      onRemove={handleRemove}>
+      removal={removal}>
       <Field id="account_id" label="Category">
         <AccountSelect
           id="account_id"

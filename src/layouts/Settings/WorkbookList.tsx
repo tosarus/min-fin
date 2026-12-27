@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Button, Modal } from 'antd';
+import { Button } from 'antd';
 import { useDispatch, useSelector } from 'react-redux';
 import { PlusOutlined } from '@ant-design/icons';
-import { EditableString, useDispatchedRender } from '../../common';
+import { EditableString, RemoveDialog, useDispatchedRender } from '../../common';
 import { Actions, Selectors } from '../../store';
 import { Workbook } from '../../types';
 import { Section } from './Section';
@@ -71,18 +71,13 @@ export const WorkbookList = () => {
           )}
         </div>
       ))}
-      <Modal
-        cancelButtonProps={{ autoFocus: true }}
-        closable={false}
-        okButtonProps={{ danger: true }}
-        okText="Remove"
+      <RemoveDialog
         onCancel={() => setRemoved(undefined)}
-        onOk={handleRemove}
+        onRemove={handleRemove}
         open={!!removed}
-        title={`Remove "${removed?.name}"?`}
-        width={440}>
+        title={`Remove "${removed?.name}"?`}>
         All its accounts, transactions and budgets will be deleted. This can&apos;t be undone.
-      </Modal>
+      </RemoveDialog>
     </Section>
   );
 };
