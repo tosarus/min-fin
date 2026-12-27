@@ -14,7 +14,7 @@ export function accountTypeName(type?: AccountType, plural?: boolean): string {
       return plural ? 'Bank Accounts' : 'Bank Account';
     case AccountType.Credit:
       return plural ? 'Credit Cards' : 'Credit Card';
-    case AccountType.Expence:
+    case AccountType.Expense:
       return plural ? 'Expense Categories' : 'Expense Category';
     case AccountType.Income:
       return plural ? 'Income Categories' : 'Income Category';
@@ -29,7 +29,7 @@ export function accountTypeName(type?: AccountType, plural?: boolean): string {
 
 /** Name of a type on a button, without the misspelling of the stored value. */
 export function typeLabel(type: AccountType | TransactionType) {
-  return type === AccountType.Expence ? 'Expense' : type.charAt(0).toUpperCase() + type.slice(1);
+  return type === AccountType.Expense ? 'Expense' : type.charAt(0).toUpperCase() + type.slice(1);
 }
 
 export function getDisplayName(account?: Account) {
@@ -71,13 +71,13 @@ export function getOpeningAccountId(accounts: Account[]) {
 }
 
 export function transactionTypes() {
-  return [TransactionType.Expence, TransactionType.Income, TransactionType.Transfer, TransactionType.Opening];
+  return [TransactionType.Expense, TransactionType.Income, TransactionType.Transfer, TransactionType.Opening];
 }
 
 export function getAccountIdsByCategory(accounts: Account[], excludeId: string, type: TransactionType) {
   switch (type) {
-    case TransactionType.Expence:
-      return getAccountIds(accounts, AccountType.Expence);
+    case TransactionType.Expense:
+      return getAccountIds(accounts, AccountType.Expense);
 
     case TransactionType.Income:
       return getAccountIds(accounts, AccountType.Income);
@@ -117,10 +117,10 @@ export function getRemovedAccounts(accounts: Account[], transactions: Transactio
         type = AccountType.Income;
       } else if (
         own.length === 0 ||
-        own.some((trans) => trans.type === TransactionType.Expence && trans.account_to === id)
+        own.some((trans) => trans.type === TransactionType.Expense && trans.account_to === id)
       ) {
         // without transactions it has budgets, and most of these are for spending
-        type = AccountType.Expence;
+        type = AccountType.Expense;
       }
       return { account, type, transactionCount: own.length };
     });

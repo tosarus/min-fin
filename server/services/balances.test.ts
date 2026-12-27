@@ -59,11 +59,11 @@ describe('balances and import', () => {
         account('checking', AccountType.Banking, '$70.00'),
         account('card', AccountType.Credit, '$0.00'),
         account('salary', AccountType.Income),
-        account('food', AccountType.Expence),
+        account('food', AccountType.Expense),
       ];
       transactions = [
         transaction('1', TransactionType.Income, 'salary', 'checking', '$100.00'),
-        transaction('2', TransactionType.Expence, 'checking', 'food', '$30.00'),
+        transaction('2', TransactionType.Expense, 'checking', 'food', '$30.00'),
       ];
     });
 

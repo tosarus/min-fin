@@ -27,7 +27,7 @@ const ACCOUNTS: [AccountType, string[]][] = [
   [AccountType.Credit, ['Blue Visa', 'Travel Rewards Mastercard']],
   [AccountType.Income, ['Salary', 'Interest', 'Side Projects']],
   [
-    AccountType.Expence,
+    AccountType.Expense,
     [
       'Groceries',
       'Restaurants',
@@ -179,7 +179,7 @@ export function createData(today: string): PreviewData {
       id: newId(),
       workbook_id,
       date,
-      type: entry.type ?? TransactionType.Expence,
+      type: entry.type ?? TransactionType.Expense,
       description: entry.description,
       detail: entry.detail ?? '',
       order: transactions.length + 1,

@@ -171,7 +171,7 @@ On a phone, or when there's no room for the columns, the same component shows th
 - [x] Account details.
 - [x] Phone: separate list and account screens, with back navigation. Back returns to the page you came from, which can also be Budgets, and closes an open editor first.
 - [x] Between 768 and 1100 px wide, the transaction table was wider than its space, so the amounts were cut off. Without room for the columns it's now a list (fixed after the review).
-- [x] Correct misspelled labels, such as "Expence Categories" and "Beginning Balace" (done in step 3). Only the displayed text changes, because the stored values can't change without a data migration.
+- [x] Correct misspelled labels, such as "Expence Categories" and "Beginning Balace" (done in step 3). The code says "Expense" too. Only the stored value is still `expence`, because changing it needs a data migration.
 - [x] Transaction editor (done in step 3). These must keep working:
   - The amount is calculated with Enter, with the button in the field, or on Save, and the formula is copied to an empty Details field. Leaving the field never changes the text. An unfinished amount gets a red border and can't be saved.
   - A known description fills in the category, type, and for recurring ones the amount and tags.

@@ -6,7 +6,7 @@ import { applySuggestion, buildSuggestions } from './suggestions';
 // avoids a loading cycle: the utils import parseTags from this folder
 vi.mock('../utils', () => ({ positiveAmount: (amount: string) => amount.replace('-', '') }));
 
-const { Expence, Income, Opening, Transfer } = TransactionType;
+const { Expense, Income, Opening, Transfer } = TransactionType;
 const { Banking, Credit } = AccountType;
 
 const flow = (from: string, to: string, more: Partial<CashFlow> = {}) =>
@@ -15,7 +15,7 @@ const flow = (from: string, to: string, more: Partial<CashFlow> = {}) =>
     account_id: from,
     other_account_id: to,
     description: 'shop',
-    type: Expence,
+    type: Expense,
     date: '2026-12-01',
     order: 1,
     amount: '-$5.00',
@@ -34,7 +34,7 @@ const contract = (account: string) =>
   ({
     account,
     otherAccount: '',
-    type: Expence,
+    type: Expense,
     amount: '$0.00',
     detail: '',
     tags: [],

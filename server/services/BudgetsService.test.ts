@@ -21,7 +21,7 @@ describe('copying budgets from the previous month', () => {
   };
   const december = () =>
     budgets.filter((budget) => budget.month === DECEMBER).map(({ account_id, amount }) => `${account_id} ${amount}`);
-  const copy = () => new BudgetsService(new QueryManager()).copyFromPrevious(WB, AccountType.Expence, DECEMBER);
+  const copy = () => new BudgetsService(new QueryManager()).copyFromPrevious(WB, AccountType.Expense, DECEMBER);
 
   beforeEach(() => {
     vi.restoreAllMocks();

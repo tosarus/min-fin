@@ -62,9 +62,9 @@ describe('balances after changing transactions', () => {
     accounts = [
       account('checking', AccountType.Banking, '$70.00'),
       account('savings', AccountType.Banking, '$10.00'),
-      account('food', AccountType.Expence),
+      account('food', AccountType.Expense),
     ];
-    transactions = [transaction('lunch', TransactionType.Expence, 'checking', 'food', '$30.00')];
+    transactions = [transaction('lunch', TransactionType.Expense, 'checking', 'food', '$30.00')];
     getPool.mockReturnValue(createLockingPool());
 
     vi.spyOn(AccountRepository.prototype, 'getByTypes').mockImplementation(async (_, types) =>
@@ -206,8 +206,8 @@ describe('balances after changing transactions', () => {
       accounts[1].type = AccountType.Removed;
       transactions = [
         transaction('deposit', TransactionType.Transfer, 'checking', 'savings', '$50.00'),
-        transaction('gift', TransactionType.Expence, 'savings', 'food', '$20.00'),
-        transaction('lunch', TransactionType.Expence, 'checking', 'food', '$30.00'),
+        transaction('gift', TransactionType.Expense, 'savings', 'food', '$20.00'),
+        transaction('lunch', TransactionType.Expense, 'checking', 'food', '$30.00'),
       ];
       // as if they were changed while the account was removed: another amount, a new one, and one that moved away
       flows = buildCashFlows([
@@ -247,8 +247,8 @@ describe('balances after changing transactions', () => {
 
     it('changes only the name and type of a category', async () => {
       const before = ids();
-      expect(await restore(AccountType.Expence)).toEqual({ accounts: [accounts[1]] });
-      expect(accounts[1]).toMatchObject({ name: 'Old Savings', type: AccountType.Expence });
+      expect(await restore(AccountType.Expense)).toEqual({ accounts: [accounts[1]] });
+      expect(accounts[1]).toMatchObject({ name: 'Old Savings', type: AccountType.Expense });
       expect(ids()).toEqual(before);
     });
 

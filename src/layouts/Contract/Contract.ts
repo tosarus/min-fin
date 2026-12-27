@@ -42,7 +42,7 @@ export function fromTransaction(transaction: Partial<Transaction>): Contract {
   const {
     id,
     date,
-    type = TransactionType.Expence,
+    type = TransactionType.Expense,
     description = '',
     detail = '',
     amount = '0',
@@ -56,7 +56,7 @@ export function fromTransaction(transaction: Partial<Transaction>): Contract {
   let otherAccount: string;
 
   switch (type) {
-    case TransactionType.Expence:
+    case TransactionType.Expense:
     case TransactionType.Transfer:
       account = account_from ?? '';
       otherAccount = account_to ?? '';
@@ -91,7 +91,7 @@ export function fromCashFlow(flow: Partial<CashFlow>): Contract {
   const {
     transaction_id: id,
     date,
-    type = TransactionType.Expence,
+    type = TransactionType.Expense,
     description = '',
     detail = '',
     direction = FlowDirection.From,
@@ -104,7 +104,7 @@ export function fromCashFlow(flow: Partial<CashFlow>): Contract {
   let otherAccount = flow.other_account_id ?? '';
 
   switch (type) {
-    case TransactionType.Expence:
+    case TransactionType.Expense:
       amount = negateAmount(amount);
       break;
 
@@ -146,7 +146,7 @@ export function fromContract(accounts: Account[], { account, otherAccount, ...co
   let account_to: string;
 
   switch (contract.type) {
-    case TransactionType.Expence:
+    case TransactionType.Expense:
     case TransactionType.Transfer:
       account_from = account;
       account_to = otherAccount;

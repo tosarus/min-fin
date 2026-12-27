@@ -5,7 +5,7 @@ export function getAssetAccountTypes() {
 }
 
 export function getBudgetAccountTypes() {
-  return [AccountType.Income, AccountType.Expence];
+  return [AccountType.Income, AccountType.Expense];
 }
 
 export function getPublicAccountTypes() {

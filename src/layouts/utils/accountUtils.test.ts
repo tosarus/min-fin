@@ -8,8 +8,8 @@ const transaction = (type: TransactionType, account_from: string, account_to: st
 
 const transactions = [
   transaction(TransactionType.Income, 'salary', 'bank'),
-  transaction(TransactionType.Expence, 'bank', 'food'),
-  transaction(TransactionType.Expence, 'card', 'food'),
+  transaction(TransactionType.Expense, 'bank', 'food'),
+  transaction(TransactionType.Expense, 'card', 'food'),
   transaction(TransactionType.Transfer, 'bank', 'card'),
 ];
 const budgets = [{ account_id: 'planned' }] as BudgetAccount[];
@@ -22,13 +22,13 @@ describe('getRemovedAccounts', () => {
     expect(list(account('salary'), account('food'), account('card'), account('bank'))).toEqual([
       ['bank', undefined, 3],
       ['card', undefined, 2],
-      ['food', AccountType.Expence, 2],
+      ['food', AccountType.Expense, 2],
       ['salary', AccountType.Income, 1],
     ]);
   });
 
   it('takes one that only has budgets for a spending category', () => {
-    expect(list(account('planned'))).toEqual([['planned', AccountType.Expence, 0]]);
+    expect(list(account('planned'))).toEqual([['planned', AccountType.Expense, 0]]);
   });
 
   it('leaves out accounts that are not removed, and unused ones, which the server deleted', () => {

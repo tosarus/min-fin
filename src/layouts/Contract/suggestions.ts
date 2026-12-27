@@ -34,7 +34,7 @@ const suggestAccounts = ({ account }: Contract, { type, from, to }: Suggestion, 
   if (type === TransactionType.Income) {
     return { account, otherAccount: from };
   }
-  if (type === TransactionType.Expence || account === from) {
+  if (type === TransactionType.Expense || account === from) {
     return { account, otherAccount: to };
   }
   // a transfer that is entered from its other side, or that pays a card

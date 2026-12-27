@@ -36,7 +36,7 @@ export class StorageService extends BaseService {
         amount: currency(trans.amount).value,
       };
       switch (trans.type) {
-        case TransactionType.Expence:
+        case TransactionType.Expense:
           output.push({
             ...out,
             type: 'debit',
@@ -204,13 +204,13 @@ export class StorageService extends BaseService {
     });
 
     categoryCounts.forEach((count, name) => {
-      const account = makeAccount(name, count > 0 ? AccountType.Income : AccountType.Expence);
+      const account = makeAccount(name, count > 0 ? AccountType.Income : AccountType.Expense);
       accounts.push(account);
     });
 
     if (hasTransferCategory) {
       transferCategories.forEach((category) => {
-        const account = makeAccount(category, AccountType.Expence);
+        const account = makeAccount(category, AccountType.Expense);
         accounts.push(account);
       });
     }
@@ -226,7 +226,7 @@ export class StorageService extends BaseService {
         id: transactions.length.toString(),
         workbook_id,
         date: rawTr.date,
-        type: isIncome ? TransactionType.Income : TransactionType.Expence,
+        type: isIncome ? TransactionType.Income : TransactionType.Expense,
         description: rawTr.descr,
         detail: rawTr.detail,
         order: transactions.length,

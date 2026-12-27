@@ -25,7 +25,8 @@ export interface Workbook {
 
 export enum AccountType {
   Income = 'income',
-  Expence = 'expence',
+  // misspelled in the database
+  Expense = 'expence',
   Banking = 'banking',
   Credit = 'credit',
   Opening = 'opening',
@@ -42,7 +43,8 @@ export interface Account {
 
 export enum TransactionType {
   Income = 'income',
-  Expence = 'expence',
+  // misspelled in the database
+  Expense = 'expence',
   Transfer = 'transfer',
   Opening = 'opening',
 }

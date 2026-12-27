@@ -24,7 +24,7 @@ export const BudgetGroup = ({ budgets, cashFlows, type, month, onEdit, onPlan, o
   const accountMap = useSelector(Selectors.currentAccountMap);
   const planned = budgets.filter((b) => accountMap.get(b.account_id)?.type === type);
   const flows = useMemo(() => {
-    const transType = type === AccountType.Income ? TransactionType.Income : TransactionType.Expence;
+    const transType = type === AccountType.Income ? TransactionType.Income : TransactionType.Expense;
     return cashFlows.filter((flow) => flow.type === transType);
   }, [cashFlows, type]);
   const totals = useMemo(() => calculateTotals(flows), [flows]);

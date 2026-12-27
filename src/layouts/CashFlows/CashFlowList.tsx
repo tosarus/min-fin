@@ -17,7 +17,7 @@ export const CashFlowList = ({ account }: CashFlowListProps) => {
     } else if (account.type === AccountType.Income) {
       setEditable({ other_account_id: account.id, type: TransactionType.Income });
     } else {
-      setEditable({ other_account_id: account.id, type: TransactionType.Expence });
+      setEditable({ other_account_id: account.id, type: TransactionType.Expense });
     }
   };
 

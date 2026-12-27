@@ -56,5 +56,5 @@ export const TransactionTable = ({ onAdd, onEdit }: TransactionTableProps) => {
 };
 
 function getAmount(tr: Transaction) {
-  return tr.type === TransactionType.Expence ? negateAmount(tr.amount) : tr.amount;
+  return tr.type === TransactionType.Expense ? negateAmount(tr.amount) : tr.amount;
 }

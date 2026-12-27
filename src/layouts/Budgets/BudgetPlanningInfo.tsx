@@ -23,7 +23,7 @@ export const BudgetPlanningInfo = ({ budgets, month, onAdd }: BudgetPlanningInfo
   const sumOf = (type: AccountType) =>
     calculateSum(budgets.filter((b) => accountMap.get(b.account_id)?.type === type).map((b) => b.amount));
   const income = sumOf(AccountType.Income);
-  const spending = negateAmount(sumOf(AccountType.Expence));
+  const spending = negateAmount(sumOf(AccountType.Expense));
   const balance = calculateSum([income, spending]);
 
   const nothing = budgets.length === 0 && `Nothing planned in ${formatMonth(month)}`;
