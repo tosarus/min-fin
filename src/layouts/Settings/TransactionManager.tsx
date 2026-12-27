@@ -1,9 +1,12 @@
 import React from 'react';
-import { Button, Flex } from 'antd';
+import { Button } from 'antd';
 import { useDispatch, useSelector } from 'react-redux';
+import { DownloadOutlined, SyncOutlined, UploadOutlined } from '@ant-design/icons';
 import { DownloadButton, OpenFileButton } from '../../common';
 import { Actions, Selectors } from '../../store';
 import { ImportTransaction } from '../../types';
+import { Section } from './Section';
+import styles from './Settings.module.css';
 
 export const TransactionManager = () => {
   const workbook = useSelector(Selectors.activeWorkbook);
@@ -23,7 +26,13 @@ export const TransactionManager = () => {
 
   const handleJson = (result?: string) => {
     if (workbook && result) {
-      const raw = JSON.parse(result) as ImportTransaction[];
+      let raw: ImportTransaction[];
+      try {
+        raw = JSON.parse(result);
+      } catch {
+        dispatch(Actions.reportError("Importing transactions: the file isn't valid JSON"));
+        return;
+      }
       dispatch(Actions.importTransactions({ workbookId: workbook.id, raw }));
     }
   };
@@ -35,22 +44,27 @@ export const TransactionManager = () => {
   };
 
   return (
-    <Flex align="flex-start" gap={12} style={{ padding: '0 16px' }} vertical>
-      <div>Active Workbook: {workbook?.name ?? 'none'}</div>
-      <Button onClick={handleUpdateCashFlows}>Update Cash Flows</Button>
-      <OpenFileButton accept=".csv" onFile={handleCsv}>
-        Import Transactions from Mint CSV
-      </OpenFileButton>
-      <OpenFileButton accept=".json" onText={handleJson}>
-        Import Transactions
-      </OpenFileButton>
-      <DownloadButton
-        onClick={handleExport}
-        target={Selectors.exportedTransactions}
-        onDownloaded={() => dispatch(Actions.clearExportedTransactions())}
-        filename="transactions.json">
-        Export Transactions
-      </DownloadButton>
-    </Flex>
+    <Section title="Transactions">
+      <div>Active workbook: {workbook?.name ?? 'none'}</div>
+      <div className={styles.buttons}>
+        <Button icon={<SyncOutlined />} onClick={handleUpdateCashFlows}>
+          Update cash flows
+        </Button>
+        <OpenFileButton accept=".json" icon={<UploadOutlined />} onText={handleJson}>
+          Import transactions
+        </OpenFileButton>
+        <OpenFileButton accept=".csv" icon={<UploadOutlined />} onFile={handleCsv}>
+          Import from Mint CSV
+        </OpenFileButton>
+        <DownloadButton
+          icon={<DownloadOutlined />}
+          onClick={handleExport}
+          target={Selectors.exportedTransactions}
+          onDownloaded={() => dispatch(Actions.clearExportedTransactions())}
+          filename="transactions.json">
+          Export transactions
+        </DownloadButton>
+      </div>
+    </Section>
   );
 };

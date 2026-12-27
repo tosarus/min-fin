@@ -4,6 +4,7 @@ import { Button } from 'antd';
 type OpenFileButtonProps = {
   children: React.ReactNode;
   accept?: string;
+  icon?: React.ReactNode;
 } & (
   | {
       onFile?: (file: File) => void;
@@ -15,7 +16,7 @@ type OpenFileButtonProps = {
     }
 );
 
-export const OpenFileButton = ({ children, accept, onFile, onText }: OpenFileButtonProps) => {
+export const OpenFileButton = ({ children, accept, icon, onFile, onText }: OpenFileButtonProps) => {
   const input = useRef<HTMLInputElement>(null);
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -35,7 +36,9 @@ export const OpenFileButton = ({ children, accept, onFile, onText }: OpenFileBut
 
   return (
     <>
-      <Button onClick={() => input.current?.click()}>{children}</Button>
+      <Button icon={icon} onClick={() => input.current?.click()}>
+        {children}
+      </Button>
       <input ref={input} onChange={handleFileInput} accept={accept} type="file" hidden />
     </>
   );

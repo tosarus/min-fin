@@ -1,25 +1,14 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
-import { Box, Typography, TypographyProps } from '@mui/material';
 import { Footer, Title, useDispatchedRender, useIsPhone } from '../../common';
 import { Actions, Selectors } from '../../store';
+import page from '../Page.module.css';
+import { Section } from './Section';
+import styles from './Settings.module.css';
 import { SignedInUser } from './SignedInUser';
 import { TransactionManager } from './TransactionManager';
-import { UserListTable } from './UserListTable';
-import { WorkbookListTable } from './WorkbookListTable';
-
-const Separator = () => {
-  return <Box component="hr" sx={{ my: 3 }} />;
-};
-
-const SectionTitle = (props: TypographyProps) => {
-  return <Typography variant="h5" my={1} mx={0} {...props} />;
-};
-
-const Workbooks = () => {
-  const renderWorkbooks = useDispatchedRender(Selectors.workbooks, Actions.listWorkbooks);
-  return renderWorkbooks((workbooks) => <WorkbookListTable workbooks={workbooks} />);
-};
+import { UserList } from './UserList';
+import { WorkbookList } from './WorkbookList';
 
 export const Settings = () => {
   const profile = useSelector(Selectors.profile);
@@ -29,30 +18,27 @@ export const Settings = () => {
   const fullContent = profile?.allowed ?? false;
 
   return (
-    <Box component="section" sx={{ maxWidth: 'md', width: '100%', pb: 2, px: 3, mx: 'auto', overflowY: 'auto' }}>
-      <Title>Settings{isAdmin && ' [admin]'}</Title>
-      <Separator />
-      <SectionTitle>{isAdmin ? 'Users' : 'Your info'}</SectionTitle>
-      {renderUserList((userList) => (
-        <UserListTable userList={userList} />
-      ))}
-      <Separator />
-      {fullContent && (
-        <>
-          <SectionTitle>Workbooks</SectionTitle>
-          <Workbooks />
-          <Separator />
-          <SectionTitle>Transactions</SectionTitle>
-          <TransactionManager />
-        </>
-      )}
-      {isPhone && (
-        <>
-          <Separator />
-          <SignedInUser />
-          <Footer />
-        </>
-      )}
-    </Box>
+    <div className={isPhone ? page.screen : `${page.page} ${styles.scroll}`}>
+      <div className={styles.settings}>
+        <Title>Settings</Title>
+        <Section title={isAdmin ? 'Users' : 'Your info'}>
+          {renderUserList((userList) => (
+            <UserList userList={userList} />
+          ))}
+        </Section>
+        {fullContent && (
+          <>
+            <WorkbookList />
+            <TransactionManager />
+          </>
+        )}
+        {isPhone && (
+          <>
+            <SignedInUser />
+            <Footer />
+          </>
+        )}
+      </div>
+    </div>
   );
 };

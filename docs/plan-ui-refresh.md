@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status: PPE runs at `https://min-fin-ppe.onrender.com` and steps 1 to 5 are done, 2026-12-26. Next is step 6. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
+Status: PPE runs at `https://min-fin-ppe.onrender.com` and steps 1 to 6 are done, 2026-12-26. Next is step 7. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
 
 ## Goal
 
@@ -174,11 +174,11 @@ On a phone, the same component shows the rows as a list. `EditorDialog` is full 
 - [x] Phone: month arrows and the three-figure summary.
 - [x] Progress bars keep the mark showing how far through the month you are. antd's `Progress` has no such mark, so our own bar stays and gets the new colors.
 
-### 6. Settings (small)
+### 6. Settings (small, done)
 
-- [ ] User and workbook tables, import and export, also at phone width.
-- [ ] Make clickable "Yes/No" cells look clickable: a switch for Allowed and a "Make active" button for workbooks.
-- [ ] Ask for confirmation before removing a workbook, because it deletes everything in it.
+- [x] User and workbook tables, import and export, also at phone width.
+- [x] Make clickable "Yes/No" cells look clickable: a switch for Allowed and a "Make active" button for workbooks. Your own switch is locked, so that you can't take away your own access.
+- [x] Ask for confirmation before removing a workbook, because it deletes everything in it.
 
 ### 7. Clean-up (small)
 

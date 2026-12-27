@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Input } from 'antd';
+import { EditOutlined } from '@ant-design/icons';
 import styles from './EditableString.module.css';
 
 interface EditableStringProps {
@@ -10,7 +11,7 @@ interface EditableStringProps {
   onChanged: (value: string) => void;
 }
 
-/** A text that turns into a field when it's clicked. Enter saves, Escape or leaving the field cancels. */
+/** A text that turns into a field when it's clicked. Enter saves, Escape or leaving the field cancels. An empty text isn't saved. */
 export const EditableString = ({ editing = false, name, value, onCancel, onChanged }: EditableStringProps) => {
   const [edited, setEdited] = useState(editing ? value : undefined);
 
@@ -22,8 +23,13 @@ export const EditableString = ({ editing = false, name, value, onCancel, onChang
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && edited !== undefined) {
       e.preventDefault();
-      setEdited(undefined);
-      onChanged(edited);
+      const text = edited.trim();
+      if (!text || text === value) {
+        handleCancel();
+      } else {
+        setEdited(undefined);
+        onChanged(text);
+      }
     } else if (e.key === 'Escape') {
       e.preventDefault();
       handleCancel();
@@ -32,7 +38,8 @@ export const EditableString = ({ editing = false, name, value, onCancel, onChang
 
   return edited === undefined ? (
     <button className={styles.text} onClick={() => setEdited(value)} title="Click to edit" type="button">
-      {value}
+      <span>{value}</span>
+      <EditOutlined />
     </button>
   ) : (
     <Input
