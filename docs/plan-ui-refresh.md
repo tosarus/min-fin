@@ -51,6 +51,7 @@ All colors live in one theme file, `src/theme.ts`, so they're easy to change.
 | Income, on track | `#15803D` |
 | Spending, over budget | `#C81E1E` |
 | Budget bar: behind on income or ahead on spending | `#F0A020` |
+| Budget bar in a month that hasn't started | income green, spending red |
 
 What will look different:
 

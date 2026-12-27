@@ -50,6 +50,10 @@ export function fractionOfMonth(month: string) {
   }
 }
 
+export function isFutureMonth(month: string) {
+  return dayjs(month).isAfter(dayjs(), 'month');
+}
+
 export function formatMonth(month?: string) {
   return dayjs(month).format('MMMM, YYYY');
 }

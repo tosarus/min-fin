@@ -4,7 +4,7 @@ import { RoundedLink } from '../../common';
 import { Selectors } from '../../store';
 import { Account, AccountType, BudgetAccount } from '../../types';
 import { Links } from '../listViews';
-import { fractionOfMonth, negateAmount } from '../utils';
+import { fractionOfMonth, isFutureMonth, negateAmount } from '../utils';
 import { BudgetAmounts } from './BudgetAmounts';
 import styles from './BudgetList.module.css';
 import { BudgetProgress } from './BudgetProgress';
@@ -27,7 +27,7 @@ export const BudgetList = ({ budgets, totals, type, month, onEdit }: BudgetListP
   return sortedBudgets.map((budget) => {
     const total = totals.get(budget.account_id) ?? '$0.00';
     const amount = isIncome ? total : negateAmount(total);
-    const progress = getBudgetProgress(amount, budget.amount, isIncome, fraction);
+    const progress = getBudgetProgress(amount, budget.amount, isIncome, fraction, isFutureMonth(month));
     return (
       <div key={budget.id} className={styles.budget}>
         <div className={styles.line}>

@@ -143,10 +143,8 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
       <Field id="detail" label="Details" wide>
         <Input.TextArea id="detail" rows={2} {...formik.getFieldProps('detail')} />
       </Field>
-      <Field id="tags" label="Tags" wide>
-        <TagsSelect id="tags" onChange={(tags) => update({ tags })} options={tagOptions} value={values.tags} />
-      </Field>
-      <Flex gap={24} style={{ gridColumn: '1 / -1' }}>
+      <TagsSelect onChange={(tags) => update({ tags })} options={tagOptions} value={values.tags} />
+      <Flex gap={24} justify="end" style={{ gridColumn: '1 / -1' }}>
         <Checkbox checked={values.recurring} onChange={(e) => update({ recurring: e.target.checked })}>
           Recurring
         </Checkbox>

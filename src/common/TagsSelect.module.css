@@ -1,0 +1,13 @@
+/* looks like plain text until it's used, and lines up with the text in the boxes above (antd adds 8px) */
+.tags.tags {
+  grid-column: 1 / -1;
+  padding-inline: 3px;
+}
+
+.tags.tags:not(:hover, :global(.ant-select-focused)) {
+  border-color: transparent;
+}
+
+.tags :global(.ant-select-placeholder) {
+  color: var(--color-text-secondary);
+}

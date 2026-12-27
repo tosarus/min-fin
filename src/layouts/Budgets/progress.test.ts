@@ -18,11 +18,20 @@ describe('getBudgetProgress', () => {
     expect(income('$120.00', '$100.00', 0.7)).toEqual({ completed: 100, status: 'good' });
   });
 
-  it('compares the total in other months', () => {
+  it('compares the total in past months', () => {
     expect(spending('$100.00', '$100.00').status).toBe('good');
     expect(spending('$100.01', '$100.00').status).toBe('bad');
     expect(income('$99.99', '$100.00').status).toBe('bad');
     expect(income('$100.00', '$100.00').status).toBe('good');
+  });
+
+  it('counts all spending as ahead and no income as missing before the month starts', () => {
+    const future = (amount: string, isIncome: boolean) => getBudgetProgress(amount, '$100.00', isIncome, 0, true);
+    expect(future('$0.00', true)).toEqual({ completed: 0, status: 'good' });
+    expect(future('$50.00', true)).toEqual({ completed: 50, status: 'good' });
+    expect(future('$0.00', false)).toEqual({ completed: 0, status: 'good' });
+    expect(future('$20.00', false)).toEqual({ completed: 20, status: 'bad' });
+    expect(future('-$20.00', false)).toEqual({ completed: 0, status: 'good' });
   });
 
   it('shows an empty bar when more was returned than spent', () => {

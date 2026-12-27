@@ -22,7 +22,7 @@ export const TransactionTable = ({ onAdd, onEdit }: TransactionTableProps) => {
     {
       title: 'Description',
       width: '40%',
-      render: (tr) => <EntryDescription name={tr.description} detail={tr.detail} pending={tr.pending} />,
+      render: (tr) => <EntryDescription name={tr.description} detail={tr.detail} pending={false} />,
     },
     { title: 'From', render: (tr) => getName(tr.account_from) },
     { title: 'To', render: (tr) => getName(tr.account_to) },
@@ -36,7 +36,7 @@ export const TransactionTable = ({ onAdd, onEdit }: TransactionTableProps) => {
         amount={getAmount(tr)}
         info={`${formatShortDate(tr.date)} · ${names}`}
         name={tr.description}
-        pending={tr.pending}
+        pending={false}
       />
     );
   };
@@ -44,7 +44,7 @@ export const TransactionTable = ({ onAdd, onEdit }: TransactionTableProps) => {
   return (
     <DataTable
       columns={columns}
-      isMuted={(tr) => tr.pending}
+      isMuted={() => false}
       items={sortedTransactions}
       listId="all"
       onAdd={onAdd}
