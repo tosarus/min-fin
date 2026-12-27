@@ -61,6 +61,9 @@ const { saga, actions } = createSliceSaga({
     *removeAccount({ payload: { workbookId, id } }: PayloadAction<{ workbookId: string; id: string }>) {
       yield callApi(applyWorldUpdate, 'Removing account', () => new AccountsClient().remove(workbookId, id));
     },
+    *restoreAccount({ payload: { workbookId, account } }: PayloadAction<{ workbookId: string; account: Partial<Account> }>) {
+      yield callApi(applyWorldUpdate, 'Restoring account', () => new AccountsClient().restore(workbookId, account));
+    },
   },
   sagaType: SagaType.TakeLatest,
 });

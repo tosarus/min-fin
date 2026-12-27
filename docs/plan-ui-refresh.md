@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status, 2026-12-26: steps 1 to 6 are done, and so are the fixes from [the review](plan-ui-refresh_review.md). Next is step 7. PPE runs at `https://min-fin-ppe.onrender.com` and shows them once `fixes` is pushed and deployed there. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
+Status, 2026-12-26: steps 1 to 6 are done, and so are the fixes from the review. Next is step 7. PPE runs at `https://min-fin-ppe.onrender.com` and shows them once `fixes` is pushed and deployed there. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
 
 ## Goal
 
@@ -19,6 +19,8 @@ Server changes:
 - `/api/public/info` replaces `/api/public/version`. The footer shows the commit from it, and on PPE also the branch.
 - `APP_ENV` marks a test environment such as PPE.
 - The Google profile picture is saved at sign-in, and the security policy allows pictures from Google.
+- `/api/accounts/…/restore` brings back a removed account.
+- Transactions of a removed bank account or card can be deleted, and changing them keeps Budgets right.
 - A preview server with made-up data, for development only.
 
 ## Decisions
@@ -187,6 +189,7 @@ On a phone, or when there's no room for the columns, the same component shows th
 - [x] User and workbook tables, import and export, also at phone width.
 - [x] Make clickable "Yes/No" cells look clickable: a switch for Allowed and a "Make active" button for workbooks. Your own switch is locked, so that you can't take away your own access.
 - [x] Ask for confirmation before removing a workbook, because it deletes everything in it. Removing a transaction, budget, account or category asks too.
+- [x] List removed accounts and categories, and restore them. Bank accounts and cards also get their balance corrected, because transactions may have changed meanwhile.
 
 ### 7. Clean-up (small)
 

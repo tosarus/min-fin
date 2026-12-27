@@ -1,4 +1,12 @@
-import { Account, AccountType, getAssetAccountTypes, getBudgetAccountTypes, TransactionType } from '../../types';
+import {
+  Account,
+  AccountType,
+  BudgetAccount,
+  getAssetAccountTypes,
+  getBudgetAccountTypes,
+  Transaction,
+  TransactionType,
+} from '../../types';
 
 export function accountTypeName(type?: AccountType, plural?: boolean): string {
   switch (type) {
@@ -80,6 +88,42 @@ export function getAccountIdsByCategory(accounts: Account[], excludeId: string, 
     case TransactionType.Opening:
       return [];
   }
+}
+
+/** Tells if a transaction or budget refers to the account. Removing any other account deletes it for good. */
+export function isAccountUsed(id: string, transactions: Transaction[], budgets: BudgetAccount[]) {
+  return (
+    transactions.some((trans) => trans.account_from === id || trans.account_to === id) ||
+    budgets.some((budget) => budget.account_id === id)
+  );
+}
+
+export interface RemovedAccount {
+  account: Account;
+  /** What it was, going by its transactions. A bank account and a credit card can't be told apart, so these have none. */
+  type?: AccountType;
+  transactionCount: number;
+}
+
+/** The removed accounts and categories that can be restored, by name. */
+export function getRemovedAccounts(accounts: Account[], transactions: Transaction[], budgets: BudgetAccount[]) {
+  return sortAccounts(accounts, AccountType.Removed)
+    .filter(({ id }) => isAccountUsed(id, transactions, budgets))
+    .map((account): RemovedAccount => {
+      const { id } = account;
+      const own = transactions.filter((trans) => trans.account_from === id || trans.account_to === id);
+      let type: AccountType | undefined;
+      if (own.some((trans) => trans.type === TransactionType.Income && trans.account_from === id)) {
+        type = AccountType.Income;
+      } else if (
+        own.length === 0 ||
+        own.some((trans) => trans.type === TransactionType.Expence && trans.account_to === id)
+      ) {
+        // without transactions it has budgets, and most of these are for spending
+        type = AccountType.Expence;
+      }
+      return { account, type, transactionCount: own.length };
+    });
 }
 
 export function getFlowAccountFilter(type: AccountType, accountId: string) {

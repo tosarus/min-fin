@@ -18,16 +18,34 @@ interface EditorDialogProps {
   children: React.ReactNode;
   /** Adds a button for removing, which asks first. */
   removal?: Removal;
+  /** Text of the main button. */
+  submitText?: string;
   title: string;
   onClose: () => void;
   onSubmit: () => void;
 }
 
 /** The fields are placed in two columns, a wide and a narrow one. On a phone it's one column on the full screen. */
-export const EditorDialog = ({ canSubmit, children, removal, title, onClose, onSubmit }: EditorDialogProps) => {
+export const EditorDialog = ({
+  canSubmit,
+  children,
+  removal,
+  submitText = 'Save',
+  title,
+  onClose,
+  onSubmit,
+}: EditorDialogProps) => {
   const isPhone = useIsPhone();
   const [removing, setRemoving] = useState(false);
-  useCloseOnBack(isPhone, onClose);
+  useCloseOnBack(isPhone, () => {
+    if (removing) {
+      // only the question closes, and the editor gets its history entry back
+      window.history.pushState({ ...window.history.state, dialog: true }, '');
+      setRemoving(false);
+    } else {
+      onClose();
+    }
+  });
 
   // closing returns to the same place, so that a keyboard can go on from there
   const [opener] = useState(() => document.activeElement);
@@ -42,7 +60,7 @@ export const EditorDialog = ({ canSubmit, children, removal, title, onClose, onS
 
   const save = (
     <Button block={isPhone} disabled={!canSubmit} onClick={onSubmit} type="primary">
-      Save
+      {submitText}
     </Button>
   );
   const remove = removal && (

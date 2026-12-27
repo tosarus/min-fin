@@ -84,6 +84,30 @@
   font-weight: 600;
 }
 
+/* removed accounts */
+.removed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.removedName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+/* the word ends where the card's buttons do */
+.removed > button {
+  margin-right: -15px;
+}
+
 .buttons {
   display: flex;
   flex-wrap: wrap;

@@ -1,5 +1,5 @@
 import { centsToStr, FlatCashFlow, sanitizeDate, strToCents } from '@shared/calcs';
-import { CashFlow, FlowDirection, TransactionType } from '@shared/types';
+import { CashFlow, CashFlowId, FlowDirection, TransactionType } from '@shared/types';
 import { AbstractRepository } from './AbstractRepository';
 
 type DbCashFlow = {
@@ -64,10 +64,27 @@ export class CashFlowRepository extends AbstractRepository {
     return rows.map(convertCashFlow);
   }
 
+  /** Lists the accounts that have cash flows. */
+  async getAccountIds(workbookId: string) {
+    const { rows } = await this.qm().query<{ account_id: string }>({
+      text: 'select distinct account_id from cash_flows where workbook_id = $1',
+      values: [workbookId],
+    });
+    return rows.map(({ account_id }) => account_id);
+  }
+
   async findAfterDate(workbook_id: string, accountIds: string[], date: string) {
     const { rows } = await this.qm().query<DbCashFlow>({
       text: selectFlowsBalance(' and account_id = ANY($2::uuid[])', '\nwhere date >= $3 or pending = True'),
       values: [workbook_id, accountIds, date],
+    });
+    return rows.map(convertCashFlow);
+  }
+
+  async getForAccount(workbookId: string, accountId: string) {
+    const { rows } = await this.qm().query<DbCashFlow>({
+      text: selectFlowsBalance(' and account_id = $2'),
+      values: [workbookId, accountId],
     });
     return rows.map(convertCashFlow);
   }
@@ -100,6 +117,15 @@ set other_account_id = excluded.other_account_id,
       text: 'delete from cash_flows where workbook_id = $1 and transaction_id = $2 and account_id = $3',
       values: [workbook_id, transaction_id, account_id],
     });
+  }
+
+  /** Also deletes flows that a transaction left on an account it has moved away from. */
+  async removeByTransaction(workbookId: string, transactionId: string) {
+    const { rows } = await this.qm().query<{ account_id: string }>({
+      text: 'delete from cash_flows where workbook_id = $1 and transaction_id = $2 returning account_id',
+      values: [workbookId, transactionId],
+    });
+    return rows.map(({ account_id }): CashFlowId => [transactionId, account_id]);
   }
 
   async removeByWorkbook(workbookId: string) {

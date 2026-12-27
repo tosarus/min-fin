@@ -19,6 +19,15 @@ export class AccountsController {
     return this.accounts_.save(workbookId, account);
   }
 
+  @Post('/:id/restore')
+  restoreAccount(
+    @Param('workbookId') workbookId: string,
+    @Param('id') accountId: string,
+    @Body() account: Partial<Account>
+  ) {
+    return this.accounts_.restore(workbookId, accountId, account);
+  }
+
   @Delete('/:id')
   deleteAccount(@Param('workbookId') workbookId: string, @Param('id') accountId: string) {
     return this.accounts_.remove(workbookId, accountId);

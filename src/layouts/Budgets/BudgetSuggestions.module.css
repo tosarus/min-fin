@@ -12,8 +12,23 @@
   font-size: 15px;
 }
 
+/* as wide as the lines that have a button on the right */
+.line .removed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-right: 36px;
+  padding: 4px 10px;
+  color: var(--color-text-secondary);
+}
+
 @media (max-width: 767.98px) {
   .line .name {
     min-height: 44px;
+  }
+
+  .line .removed {
+    margin-right: 44px;
   }
 }

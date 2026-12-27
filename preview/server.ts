@@ -45,10 +45,15 @@ const removeFrom = <T extends { id: string }>(list: T[], id: string) => {
   return { id };
 };
 
+/** Removed bank accounts and cards. They keep their cash flows, which budgets add up. */
+const removedAssets = new Set<string>();
+
 /** Recalculates the balances of the accounts and lists their history, oldest first and pending last. */
 const calculate = (workbookId: string) => {
   const accounts = inWorkbook(data.accounts, workbookId);
-  const assets = accounts.filter((acc) => getAssetAccountTypes().includes(acc.type));
+  const assets = accounts.filter(
+    (acc) => getAssetAccountTypes().includes(acc.type) || (acc.type === AccountType.Removed && removedAssets.has(acc.id))
+  );
   const transactions = inWorkbook(data.transactions, workbookId).sort(
     (a, b) => Number(a.pending) - Number(b.pending) || a.date.localeCompare(b.date) || a.order - b.order
   );
@@ -159,8 +164,18 @@ api.post('/accounts/:workbook_id', (req, res) => {
 });
 
 api.delete('/accounts/:workbook_id/:id', (req, res) => {
-  const account = saveTo<Account>(data.accounts, { id: req.params.id, type: AccountType.Removed });
+  const { id } = req.params;
+  if (data.accounts.some((acc) => acc.id === id && getAssetAccountTypes().includes(acc.type))) {
+    removedAssets.add(id);
+  }
+  const account = saveTo<Account>(data.accounts, { id, type: AccountType.Removed });
   res.json({ accounts: [account] });
+});
+
+api.post('/accounts/:workbook_id/:id/restore', (req, res) => {
+  const { name, type } = req.body;
+  saveTo<Account>(data.accounts, { id: req.params.id, name, type });
+  res.json(calculate(req.params.workbook_id));
 });
 
 api.post('/budgets/:workbook_id', (req, res) => {

@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { Footer, Title, useDispatchedRender, useIsPhone } from '../../common';
 import { Actions, Selectors } from '../../store';
 import page from '../Page.module.css';
+import { RemovedAccountList } from './RemovedAccountList';
 import { Section } from './Section';
 import styles from './Settings.module.css';
 import { SignedInUser } from './SignedInUser';
@@ -29,6 +30,7 @@ export const Settings = () => {
         {fullContent && (
           <>
             <WorkbookList />
+            <RemovedAccountList />
             <TransactionManager />
           </>
         )}

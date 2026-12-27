@@ -1,6 +1,6 @@
 import { Service } from 'typedi';
 import { buildCashFlows, centsToStr, getMinDate, updateAccounts } from '@shared/calcs';
-import { Account, CashFlowId, getAssetAccountTypes, Transaction, WorldUpdate } from '@shared/types';
+import { Account, AccountType, CashFlowId, getAssetAccountTypes, Transaction, WorldUpdate } from '@shared/types';
 import { AppError } from '../errors';
 import { AccountRepository, CashFlowRepository, TransactionRepository, WorkbookRepository } from '../repositories';
 import { BaseService } from './BaseService';
@@ -47,10 +47,12 @@ export class TransactionsService extends BaseService {
     const oldTrans = await transactionRepo.getById(workbookId, transId);
 
     const update = await this.updateAccounts(workbookId, [], [oldTrans]);
+    // the database refuses to delete a transaction while any cash flow refers to it
+    const leftover = await this.resolve(CashFlowRepository).removeByTransaction(workbookId, transId);
 
     await transactionRepo.remove(workbookId, transId);
 
-    return { ...update, removedTrans: [transId] };
+    return { ...update, removedFlows: [...(update.removedFlows ?? []), ...leftover], removedTrans: [transId] };
   }
 
   /**
@@ -81,7 +83,13 @@ export class TransactionsService extends BaseService {
     const accountRepo = this.resolve(AccountRepository);
     const cashFlowRepo = this.resolve(CashFlowRepository);
 
-    const assetAccounts = await accountRepo.getByTypes(workbookId, getAssetAccountTypes());
+    // budgets also add up the cash flows of removed bank accounts and cards; removed categories have none
+    const withFlows = new Set(await cashFlowRepo.getAccountIds(workbookId));
+    const removedAccounts = await accountRepo.getByTypes(workbookId, [AccountType.Removed]);
+    const assetAccounts = [
+      ...(await accountRepo.getByTypes(workbookId, getAssetAccountTypes())),
+      ...removedAccounts.filter((acc) => withFlows.has(acc.id)),
+    ];
     const accountIds = new Set<string>(assetAccounts.map((acc) => acc.id));
 
     if (resetBalances) {

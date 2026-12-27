@@ -87,12 +87,13 @@ const { reducer: cashFlowsReducer } = createSlice({
             state.splice(index, 1);
           }
         });
+        // there can be thousands of updates, too many to search the whole list for each
+        const getKey = (flow: CashFlow) => `${flow.transaction_id} ${flow.account_id}`;
+        const positions = new Map(state.map((flow, index) => [getKey(flow), index]));
         cashFlows.forEach((update) => {
-          const index = state.findIndex(
-            (flow) => flow.transaction_id === update.transaction_id && flow.account_id == update.account_id
-          );
-          if (index > -1) {
-            state.splice(index, 1, update);
+          const index = positions.get(getKey(update));
+          if (index !== undefined) {
+            state[index] = update;
           } else {
             state.push(update);
           }

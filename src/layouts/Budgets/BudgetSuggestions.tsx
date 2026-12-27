@@ -40,6 +40,16 @@ export const BudgetSuggestions = ({ accounts, totals, type, month, onPlan }: Bud
             />
           </div>
         ))}
+      {open &&
+        // they are in the total, but have no page and can't be planned
+        sortAccounts(accounts, AccountType.Removed).map((acc) => (
+          <div key={acc.id} className={styles.line}>
+            <div className={`${styles.name} ${styles.removed}`}>
+              <span>{acc.name} (removed)</span>
+              <AmountSpan amount={totals.get(acc.id)!} />
+            </div>
+          </div>
+        ))}
     </>
   );
 };
