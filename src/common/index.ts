@@ -18,7 +18,6 @@ export * from './FlexLink';
 export * from './FloatingButton';
 export * from './Footer';
 export * from './LoadingBar';
-export * from './LoadingDots';
 export * from './LoginLogout';
 export * from './Logo';
 export * from './OpenFileButton';

@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status, 2026-12-26: steps 1 to 6 are done, and so are the fixes from the review. Next is step 7. PPE runs at `https://min-fin-ppe.onrender.com` and shows them once `fixes` is pushed and deployed there. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
+Status, 2026-12-26: steps 1 to 7 are done except for `yarn audit`, and so are the fixes from the review. Next are the checks before release, on PPE at `https://min-fin-ppe.onrender.com`, once `fixes` is pushed and deployed there. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
 
 ## Goal
 
@@ -141,7 +141,7 @@ Check that a transaction added on PPE does **not** show up in production.
 
 ### 2. Theme and page frame (medium, done)
 
-- [x] Add antd, the icons, Inter and `src/theme.ts`. Until step 7, `src/muiTheme.ts` gives the parts that still use MUI the same colors and font.
+- [x] Add antd, the icons, Inter and `src/theme.ts`. Until step 7, `src/muiTheme.ts` gave the parts that still used MUI the same colors and font.
 - [x] Convert `App`, `Header`, `Navigation`, `Footer`, `LoginLogout`, `AjaxBackdrop` (now `LoadingBar`), `ReportSnackbar`, `Error` and the welcome, new-user and not-found pages.
 - [x] Keep the collapsible side menu on a computer, and add the bottom tabs for phones.
 - [x] Check that the content security policy allows antd's styles.
@@ -193,17 +193,17 @@ On a phone, or when there's no room for the columns, the same component shows th
 
 ### 7. Clean-up (small)
 
-- [ ] Remove `@mui/*`, `@emotion/*`, `src/muiTheme.ts`, the unused `LoadingDots` and any leftover styles.
+- [x] Remove `@mui/*`, `@emotion/*`, `src/muiTheme.ts`, the unused `LoadingDots` and any leftover styles.
 - [x] Update the icons and the color in `manifest.json` and `index.html` (done early). The header gets the new logo in step 2.
-- [ ] Compare the download size. Before the refresh it was 774 kB, or 246 kB compressed. About 366 kB compressed is expected without MUI, and that's accepted: loading Settings and Budgets only when they're opened would save about 7 kB.
+- [x] Compare the download size. The main script is now 1,136 kB, or 368 kB compressed. Before the refresh it was 774 kB, or 246 kB compressed. That's accepted: loading Settings and Budgets only when they're opened would save about 7 kB.
 - [ ] Run `yarn audit` in the codespace.
-- [ ] Raise the version in `package.json` just before merging to `master`.
+- [x] Raise the version in `package.json`, to 0.3.0.
 
 ## Checks before release
 
 Automated:
 
-- [ ] All existing tests pass.
+- [x] All existing tests pass.
 - [x] New tests for `DataTable` paging and for the transaction editor's suggestions. The calculator already has tests. Row clicks and the "Save" rules were compared with the old version in a browser, because testing them automatically needs extra packages.
 
 By hand on PPE, **on a computer and on your phone**:
