@@ -29,6 +29,8 @@ export const theme: ThemeConfig = {
     colorText: colors.text,
     colorTextSecondary: colors.textSecondary,
     colorTextDescription: colors.textSecondary,
+    controlHeight: 36,
+    controlHeightLG: 44,
     borderRadius: 8,
     borderRadiusLG: 12,
     fontFamily,

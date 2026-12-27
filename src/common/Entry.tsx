@@ -1,0 +1,39 @@
+import React from 'react';
+import { AmountSpan } from './AmountSpan';
+import styles from './Entry.module.css';
+
+interface EntryNameProps {
+  name: string;
+  pending: boolean;
+}
+
+const EntryName = ({ name, pending }: EntryNameProps) => (
+  <div className={styles.name}>
+    {name} {pending && <span className={styles.pending}>Pending</span>}
+  </div>
+);
+
+/** The description of a transaction in a table, with the details below it. */
+export const EntryDescription = ({ detail, ...name }: EntryNameProps & { detail?: string }) => (
+  <>
+    <EntryName {...name} />
+    {detail && <div className={styles.secondary}>{detail}</div>}
+  </>
+);
+
+/** A transaction in a list on a phone. */
+export const EntryCard = (props: EntryNameProps & { amount: string; balance?: string; info: string }) => {
+  const { amount, balance, info, ...name } = props;
+  return (
+    <div className={styles.card}>
+      <div className={styles.left}>
+        <EntryName {...name} />
+        <div className={styles.secondary}>{info}</div>
+      </div>
+      <div className={styles.right}>
+        <AmountSpan amount={amount} />
+        {balance && <div className={styles.secondary}>{balance}</div>}
+      </div>
+    </div>
+  );
+};

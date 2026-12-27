@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
-import { Link } from '@mui/material';
 
 export interface DownloadTargetProps<Store, State> {
   target: (store: Store) => State;
@@ -27,5 +26,5 @@ export function DownloadTarget<Store, State>({
     }
   }, [json, onDownloaded]);
 
-  return <Link component="a" sx={{ display: 'none' }} download={filename} ref={ref} />;
+  return <a download={filename} hidden ref={ref} />;
 }

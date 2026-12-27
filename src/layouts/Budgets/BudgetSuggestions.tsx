@@ -1,10 +1,11 @@
 import React from 'react';
-import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
-import { IconButton, styled, TableBody, TableCell, TableRow, Typography } from '@mui/material';
-import { AmountSpan, RoundedLink, StyledTable, useToggle } from '../../common';
+import { Button } from 'antd';
+import { PlusCircleOutlined } from '@ant-design/icons';
+import { AmountSpan, RoundedLink, useToggle } from '../../common';
 import { Account, AccountType } from '../../types';
 import { Links } from '../listViews';
 import { sortAccounts } from '../utils';
+import styles from './BudgetSuggestions.module.css';
 
 interface BudgetSuggestionsProps {
   accounts: Account[];
@@ -14,44 +15,30 @@ interface BudgetSuggestionsProps {
   onPlan: (accountId: string, amount: string) => void;
 }
 
-const FitRoundedLink = styled(RoundedLink)({
-  marginBottom: 2,
-});
-
 export const BudgetSuggestions = ({ accounts, totals, type, month, onPlan }: BudgetSuggestionsProps) => {
   const [open, toggleOpen] = useToggle(false);
 
   return (
-    <>
-      <Typography
-        sx={{ pl: 2, mt: 2, mb: 1, cursor: 'pointer' }}
-        component="h6"
-        variant="body1"
-        color="primary"
-        onClick={toggleOpen}>
-        {open ? 'hide unplanned' : 'show unplanned'}
-      </Typography>
-      {open && (
-        <StyledTable sx={{ '& td': { px: 1, py: 0 } }}>
-          <TableBody>
-            {sortAccounts(accounts, type).map((acc) => (
-              <TableRow key={acc.id}>
-                <TableCell>
-                  <FitRoundedLink href={Links.accountsViewMonth(acc.id, month)}>
-                    <span>{acc.name}</span>
-                    <AmountSpan amount={totals.get(acc.id)!} />
-                  </FitRoundedLink>
-                </TableCell>
-                <TableCell sx={{ width: 30 }}>
-                  <IconButton size="small" sx={{ py: 0, m: 0 }} onClick={() => onPlan(acc.id, totals.get(acc.id)!)}>
-                    <AddCircleOutlineIcon fontSize="small" color="primary" />
-                  </IconButton>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </StyledTable>
-      )}
-    </>
+    <div className={styles.suggestions}>
+      <Button onClick={() => toggleOpen()} type="link">
+        {open ? 'Hide unplanned' : 'Show unplanned'}
+      </Button>
+      {open &&
+        sortAccounts(accounts, type).map((acc) => (
+          <div key={acc.id} className={styles.line}>
+            <RoundedLink className={styles.name} href={Links.accountsViewMonth(acc.id, month)}>
+              <span>{acc.name}</span>
+              <AmountSpan amount={totals.get(acc.id)!} />
+            </RoundedLink>
+            <Button
+              aria-label={`Plan ${acc.name}`}
+              icon={<PlusCircleOutlined />}
+              onClick={() => onPlan(acc.id, totals.get(acc.id)!)}
+              title="Plan this category"
+              type="link"
+            />
+          </div>
+        ))}
+    </div>
   );
 };

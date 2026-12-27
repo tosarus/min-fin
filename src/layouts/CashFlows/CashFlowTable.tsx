@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useRoute } from 'wouter';
-import { makeStyledTable, renderDetails, StyledColumn } from '../../common';
+import { AmountSpan, DataColumn, DataTable, EntryCard, EntryDescription } from '../../common';
 import { Selectors } from '../../store';
 import { Account, CashFlow, dateOrderPendingCompare, getAssetAccountTypes } from '../../types';
 import { Routes } from '../listViews';
@@ -14,28 +14,48 @@ interface CashFlowTableProps {
 
 export const CashFlowTable = ({ account, onEdit }: CashFlowTableProps) => {
   const [, params] = useRoute(Routes.AccountsView);
+  const month = params?.month;
   const accountMap = useSelector(Selectors.currentAccountMap);
   const cashFlows = useSelector(Selectors.currentCashFlows) ?? [];
-  const sortedCashFlows = useMemo(() => sortCashFlows(cashFlows, account, params?.month), [account, cashFlows, params]);
+  const sortedCashFlows = useMemo(() => sortCashFlows(cashFlows, account, month), [account, cashFlows, month]);
   const isAsset = getAssetAccountTypes().includes(account.type);
 
-  const headers = [] as StyledColumn<CashFlow>[];
-  headers.push({ name: 'Date', value: (flow) => formatShortDate(flow.date), type: 'date' });
-  headers.push({ name: 'Description', value: (flow) => flow.description });
-  headers.push({ name: isAsset ? 'Category' : 'Account', value: (flow) => buildCategory(flow, accountMap, isAsset) });
-  headers.push({ name: 'Amount', value: (flow) => flow.amount, type: 'amount' });
+  const getCategory = (flow: CashFlow) => getDisplayName(accountMap.get(isAsset ? flow.other_account_id : flow.account_id));
+
+  const columns: DataColumn<CashFlow>[] = [
+    { title: 'Date', narrow: true, render: (flow) => formatShortDate(flow.date) },
+    {
+      title: 'Description',
+      width: '40%',
+      render: (flow) => <EntryDescription name={flow.description} detail={flow.detail} pending={flow.pending} />,
+    },
+    { title: isAsset ? 'Category' : 'Account', render: getCategory },
+    { title: 'Amount', align: 'right', render: (flow) => <AmountSpan amount={flow.amount} /> },
+  ];
   if (isAsset) {
-    headers.push({ name: 'Balance', value: (flow) => flow.balance, type: 'amount' });
+    columns.push({ title: 'Balance', align: 'right', render: (flow) => <AmountSpan noColor amount={flow.balance} /> });
   }
 
-  return makeStyledTable({
-    items: sortedCashFlows,
-    headers,
-    detail: (flow) => renderDetails(flow.detail),
-    accent: (flow) => flow.pending,
-    accentSx: { fontStyle: 'italic', bgcolor: 'rgba(0,0,0,0.03)' },
-    onEdit,
-  });
+  const renderCard = (flow: CashFlow) => (
+    <EntryCard
+      amount={flow.amount}
+      balance={isAsset ? flow.balance : undefined}
+      info={[formatShortDate(flow.date), getCategory(flow)].filter(Boolean).join(' · ')}
+      name={flow.description}
+      pending={flow.pending}
+    />
+  );
+
+  return (
+    <DataTable
+      columns={columns}
+      isMuted={(flow) => flow.pending}
+      items={sortedCashFlows}
+      listId={`${account.id} ${month}`}
+      onEdit={onEdit}
+      renderCard={renderCard}
+    />
+  );
 };
 
 function sortCashFlows(cashFlows: CashFlow[], account: Account, month?: string) {
@@ -43,9 +63,4 @@ function sortCashFlows(cashFlows: CashFlow[], account: Account, month?: string) 
     cashFlows = cashFlows.filter(withinMonthFilter(month));
   }
   return cashFlows.filter(getFlowAccountFilter(account.type, account.id)).sort(dateOrderPendingCompare);
-}
-
-function buildCategory(flow: CashFlow, accMap: Map<string, Account>, isAsset: boolean) {
-  const acc = accMap.get(isAsset ? flow.other_account_id : flow.account_id);
-  return getDisplayName(acc);
 }

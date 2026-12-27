@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status: PPE runs at `https://min-fin-ppe.onrender.com` and steps 1 and 2 are done, 2026-12-26. Next is step 3. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
+Status: PPE runs at `https://min-fin-ppe.onrender.com` and steps 1 to 3 are done, 2026-12-26. Next is step 4. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
 
 ## Goal
 
@@ -85,7 +85,7 @@ Rules:
 | `ToggleButtonGroup` | `Segmented` |
 | `Autocomplete` for accounts | `Select` with search and groups |
 | `Autocomplete` for tags | `Select` in tags mode |
-| `Table`, `TablePagination` | `Table` |
+| `Table`, `TablePagination` | Our own `DataTable` with antd's `Pagination` |
 | `Snackbar`, `Alert` | `notification`, `Alert` |
 | `LinearProgress`, `Backdrop` | `Spin`, thin loading bar |
 | MUI icons | `@ant-design/icons` |
@@ -138,12 +138,13 @@ Check that a transaction added on PPE does **not** show up in production.
 
 **Your review here matters most**, because colors, font and spacing carry through to everything after it.
 
-### 3. Shared parts (medium)
+### 3. Shared parts (medium, done)
 
-- [ ] `makeStyledTable` becomes a `DataTable` component. Both transaction tables and the budget list use it, so it needs the most care.
-- [ ] `EditorDialog`, `AccountSelect`, `ArrayAutocomplete`, `EditableString`, `AmountSpan`, `Title`, `FlexLink`, and the file and download buttons.
+- [x] `makeStyledTable` becomes a `DataTable` component, used by both transaction tables. It's a plain table with antd's paging, because the same component also shows a list on phones. The budget list has no paging or columns, so it's now a simple list.
+- [x] `EditorDialog`, `AccountSelect`, `ArrayAutocomplete` (now `TagsSelect`), `EditableString`, `AmountSpan`, `Title`, `FlexLink`, and the file and download buttons.
+- [x] The transaction, account and budget editors, moved here from steps 4 and 5 so that no dialog is half MUI, half antd.
 
-`DataTable` must keep:
+`DataTable` keeps:
 
 - paging with 25, 50 or 100 rows
 - the details line under each transaction
@@ -151,16 +152,16 @@ Check that a transaction added on PPE does **not** show up in production.
 - the marking of pending rows
 - the header staying visible while scrolling
 
-On a phone, the same component shows the rows as a list. `EditorDialog` becomes full screen there, so all editors get it at once.
+On a phone, the same component shows the rows as a list. `EditorDialog` is full screen there, so all editors get it at once. The phone list only gets enough room in step 4, when accounts and transactions become separate screens.
 
 ### 4. Accounts and transactions (large)
 
 - [ ] Account list with groups, balances and net worth.
-- [ ] Account details, account editor and the two transaction tables.
+- [ ] Account details.
 - [ ] Phone: separate list and account screens, with back navigation.
-- [ ] Between 768 and 1100 px wide, the transaction table is wider than its space, so the amounts are cut off. Make it fit.
-- [ ] Correct misspelled labels, such as "Expence Categories" and "Beginning Balace". Only the displayed text changes, because the stored values can't change without a data migration.
-- [ ] Transaction editor. These must keep working:
+- [x] Between 768 and 1100 px wide, the transaction table was wider than its space, so the amounts were cut off (fixed in step 3).
+- [x] Correct misspelled labels, such as "Expence Categories" and "Beginning Balace" (done in step 3). Only the displayed text changes, because the stored values can't change without a data migration.
+- [x] Transaction editor (done in step 3). These must keep working:
   - The amount is calculated with Enter, with the button in the field, or on Save, and the formula is copied to an empty Details field. Leaving the field never changes the text. An unfinished amount gets a red border and can't be saved.
   - A known description fills in the category, type, and for recurring ones the amount and tags.
   - "Save" stays disabled until the form is valid and something has changed.
@@ -169,7 +170,7 @@ On a phone, the same component shows the rows as a list. `EditorDialog` becomes 
 
 ### 5. Budgets (medium)
 
-- [ ] Month selector, summary, planning info, suggestions and the budget editor.
+- [ ] Month selector, summary, planning info and suggestions.
 - [ ] Phone: month arrows and the three-figure summary.
 - [ ] Progress bars keep the mark showing how far through the month you are. antd's `Progress` has no such mark, so our own bar stays and gets the new colors.
 
@@ -191,7 +192,7 @@ On a phone, the same component shows the rows as a list. `EditorDialog` becomes 
 Automated:
 
 - [ ] All existing tests pass.
-- [ ] New tests for `DataTable` paging and row clicks, and for the transaction editor's calculator, suggestions and "Save" rules.
+- [x] New tests for `DataTable` paging and for the transaction editor's suggestions. The calculator already has tests. Row clicks and the "Save" rules were compared with the old version in a browser, because testing them automatically needs extra packages.
 
 By hand on PPE, **on a computer and on your phone**:
 

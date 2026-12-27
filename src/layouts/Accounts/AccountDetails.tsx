@@ -28,7 +28,7 @@ export const AccountDetails = ({ account, onEdit }: AccountDetailsProps) => {
 
   return (
     <Box sx={{ mb: 2 }}>
-      <Title sx={{ display: 'flex', alignItems: 'center' }}>
+      <Title>
         <span>{formatTitle(account.name, params?.month)}</span>
         <AccountDetailsButtons account={account} month={params?.month} onEdit={onEdit} />
       </Title>

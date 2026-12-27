@@ -1,53 +1,26 @@
 import React from 'react';
-import { Link, LinkProps, useRoute } from 'wouter';
-import { styled, SxProps } from '@mui/material';
-
-const StyledLink = styled(Link, { shouldForwardProp: (prop) => prop !== 'isActive' })<{ isActive: boolean }>(
-  ({ isActive }) => ({
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-
-    cursor: 'pointer',
-    textDecoration: 'none',
-
-    background: isActive ? 'rgb(0,0,0,0.06)' : undefined,
-
-    color: 'inherit',
-    '&:visited': {
-      color: 'inherit',
-    },
-
-    '&:hover': {
-      background: isActive ? 'rgb(0,0,0,0.1)' : 'rgb(0,0,0,0.04)',
-    },
-  })
-);
+import { Link, useRoute } from 'wouter';
+import styles from './FlexLink.module.css';
 
 interface FlexLinkProps {
-  className?: string;
   children: React.ReactNode;
-  noActive?: boolean;
+  className?: string;
+  href: string;
+  /** The link is highlighted on these pages, by default on the one that it opens. */
   route?: string;
-  sx?: SxProps;
+  style?: React.CSSProperties;
 }
 
-export const FlexLink = ({ children, noActive, route, ...props }: FlexLinkProps & LinkProps) => {
-  const [isActive] = useRoute(route ?? props.href!);
+export const FlexLink = ({ children, className = '', href, route, style }: FlexLinkProps) => {
+  const [isActive] = useRoute(route ?? href);
   return (
-    <StyledLink {...props} isActive={!noActive && isActive}>
-      <>{children}</>
-    </StyledLink>
+    <Link className={`${styles.link} ${isActive ? styles.active : ''} ${className}`} href={href} style={style}>
+      {children}
+    </Link>
   );
 };
 
-export const RoundedLink = styled(FlexLink)({
-  flexFlow: 'row nowrap',
-  justifyContent: 'space-between',
-  paddingLeft: 8,
-  paddingRight: 8,
-  marginLeft: 8,
-  marginRight: 8,
-  marginBottom: 8,
-  borderRadius: 16,
-});
+/** A line of a list, with the name on the left and the amount on the right. */
+export const RoundedLink = ({ className = '', ...props }: FlexLinkProps) => (
+  <FlexLink className={`${styles.rounded} ${className}`} {...props} />
+);

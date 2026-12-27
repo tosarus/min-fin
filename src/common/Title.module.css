@@ -1,0 +1,10 @@
+.title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 36px;
+}

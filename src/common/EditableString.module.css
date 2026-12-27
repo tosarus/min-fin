@@ -1,0 +1,16 @@
+.text {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: text;
+  font: inherit;
+  text-align: left;
+}
+
+.text:hover {
+  color: var(--color-primary);
+}

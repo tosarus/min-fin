@@ -1,6 +1,6 @@
 import React from 'react';
+import { Button, Flex } from 'antd';
 import { useDispatch, useSelector } from 'react-redux';
-import { Box, Button, Typography } from '@mui/material';
 import { DownloadButton, OpenFileButton } from '../../common';
 import { Actions, Selectors } from '../../store';
 import { ImportTransaction } from '../../types';
@@ -34,28 +34,23 @@ export const TransactionManager = () => {
     }
   };
 
-  const sxProps = { px: 0, mb: 2 };
-
   return (
-    <Box sx={{ display: 'flex', flexFlow: 'column', alignItems: 'flex-start', px: 2 }}>
-      <Typography sx={sxProps}>Active Workbook: {workbook?.name ?? 'none'}</Typography>
-      <Button sx={sxProps} onClick={handleUpdateCashFlows}>
-        Update Cash Flows
-      </Button>
-      <OpenFileButton sx={sxProps} accept=".csv" onFile={handleCsv}>
+    <Flex align="flex-start" gap={12} style={{ padding: '0 16px' }} vertical>
+      <div>Active Workbook: {workbook?.name ?? 'none'}</div>
+      <Button onClick={handleUpdateCashFlows}>Update Cash Flows</Button>
+      <OpenFileButton accept=".csv" onFile={handleCsv}>
         Import Transactions from Mint CSV
       </OpenFileButton>
-      <OpenFileButton sx={sxProps} accept=".json" onText={handleJson}>
+      <OpenFileButton accept=".json" onText={handleJson}>
         Import Transactions
       </OpenFileButton>
       <DownloadButton
-        sx={sxProps}
         onClick={handleExport}
         target={Selectors.exportedTransactions}
         onDownloaded={() => dispatch(Actions.clearExportedTransactions())}
         filename="transactions.json">
         Export Transactions
       </DownloadButton>
-    </Box>
+    </Flex>
   );
 };

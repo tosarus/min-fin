@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Action } from 'redux';
-import { LinearProgress } from '@mui/material';
 
 type RenderStateFn<State> = (state: NonNullable<State>) => React.ReactElement;
 type DispatchedRenderFn<State> = (render: RenderStateFn<State>) => React.ReactElement;
@@ -13,8 +12,7 @@ function defaultFalsifier<State>(state: State) {
 export function useDispatchedRender<Store, State>(
   selector: (store: Store) => State,
   action: () => Action,
-  falsifier: (state: State) => boolean = defaultFalsifier,
-  loader: React.ReactElement = <LinearProgress />
+  falsifier: (state: State) => boolean = defaultFalsifier
 ): DispatchedRenderFn<State> {
   const state = useSelector(selector);
   const dispatch = useDispatch();
@@ -25,5 +23,5 @@ export function useDispatchedRender<Store, State>(
     }
   }, [state, action, falsifier, dispatch]);
 
-  return (render: RenderStateFn<State>) => (falsifier(state) ? loader : render(state!));
+  return (render: RenderStateFn<State>) => (falsifier(state) ? <></> : render(state!));
 }

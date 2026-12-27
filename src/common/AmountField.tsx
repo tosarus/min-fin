@@ -1,42 +1,47 @@
 import React, { useState } from 'react';
-import CalculateOutlined from '@mui/icons-material/CalculateOutlined';
-import { IconButton, InputAdornment, TextField, TextFieldProps } from '@mui/material';
-import { calculateAmount, CalculatedAmount } from '../types';
+import { Button, Input } from 'antd';
+import { CalculatorOutlined } from '@ant-design/icons';
+import { calculateAmount } from '../types';
+import styles from './AmountField.module.css';
 
-type AmountFieldProps = Omit<TextFieldProps, 'value' | 'error'> & {
+interface AmountFieldProps {
+  id: string;
+  name: string;
   value: string;
-  onCalculate: (result: CalculatedAmount) => void;
-};
+  onBlur: React.FocusEventHandler;
+  onCalculate: () => void;
+  onChange: React.ChangeEventHandler<HTMLInputElement>;
+}
 
 /**
  * Text field with a calculator: Enter or the button replaces the typed formula with its result.
  * Leaving the field never changes the text, a formula that can't be calculated is only marked.
  */
-export const AmountField = ({ value, onCalculate, onChange, onBlur, ...props }: AmountFieldProps) => {
+export const AmountField = ({ id, name, value, onBlur, onCalculate, onChange }: AmountFieldProps) => {
   // an unfinished formula isn't an error while it's still being typed
   const [typing, setTyping] = useState(false);
+  const isValid = !!calculateAmount(value);
 
   const calculate = () => {
     setTyping(false);
-    const result = calculateAmount(value);
-    if (result) {
-      onCalculate(result);
+    if (isValid) {
+      onCalculate();
     }
   };
 
   return (
-    <TextField
-      label="Amount"
-      {...props}
-      value={value}
-      error={!typing && !calculateAmount(value)}
-      onChange={(e) => {
-        setTyping(true);
-        onChange?.(e);
-      }}
+    <Input
+      autoComplete="off"
+      className={styles.amount}
+      id={id}
+      name={name}
       onBlur={(e) => {
         setTyping(false);
-        onBlur?.(e);
+        onBlur(e);
+      }}
+      onChange={(e) => {
+        setTyping(true);
+        onChange(e);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
@@ -44,25 +49,21 @@ export const AmountField = ({ value, onCalculate, onChange, onBlur, ...props }: 
           calculate();
         }
       }}
-      slotProps={{
-        input: {
-          endAdornment: (
-            <InputAdornment position="end">
-              <IconButton
-                edge="end"
-                size="small"
-                title="Calculate (Enter)"
-                aria-label="Calculate"
-                tabIndex={-1}
-                // keeps the cursor in the field
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={calculate}>
-                <CalculateOutlined />
-              </IconButton>
-            </InputAdornment>
-          ),
-        },
-      }}
+      status={!typing && !isValid ? 'error' : undefined}
+      suffix={
+        <Button
+          aria-label="Calculate"
+          icon={<CalculatorOutlined />}
+          onClick={calculate}
+          // keeps the cursor in the field
+          onMouseDown={(e) => e.preventDefault()}
+          size="small"
+          tabIndex={-1}
+          title="Calculate (Enter)"
+          type="text"
+        />
+      }
+      value={value}
     />
   );
 };

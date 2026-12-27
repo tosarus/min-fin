@@ -1,24 +1,12 @@
 import React from 'react';
-import { colors, styled } from '@mui/material';
+import styles from './AmountSpan.module.css';
 
-interface SpanProps {
+interface AmountSpanProps {
   amount: string;
   noColor?: boolean;
 }
-const Span = styled('span')(({ amount, noColor = false }: SpanProps) => ({
-  fontWeight: 'bolder',
-  fontStyle: 'italic',
-  color: noColor ? 'inherit' : amount.includes('-') ? colors.red[500] : colors.green[500],
-}));
 
-interface AmountSpanProps extends SpanProps {
-  className?: string;
-}
-
-export const AmountSpan = ({ amount, noColor, ...rest }: AmountSpanProps) => {
-  return (
-    <Span amount={amount} noColor={noColor} {...rest}>
-      {amount}
-    </Span>
-  );
+export const AmountSpan = ({ amount, noColor }: AmountSpanProps) => {
+  const color = noColor ? '' : amount.includes('-') ? styles.spending : styles.income;
+  return <span className={`${styles.amount} ${color}`}>{amount}</span>;
 };

@@ -1,0 +1,103 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.scroller {
+  min-height: 0;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  padding: 9px 12px;
+  background: var(--color-table-header);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.table tr > :first-child {
+  padding-left: 20px;
+}
+
+.table tr > :last-child {
+  padding-right: 20px;
+}
+
+.narrow {
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.row {
+  cursor: pointer;
+}
+
+.row.muted {
+  background: var(--color-row-muted);
+}
+
+.row:hover {
+  background: var(--color-row-hover);
+}
+
+/* a row on a phone */
+button.row {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  padding: 9px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.card .pagination {
+  flex: none;
+  justify-content: flex-end;
+  padding: 10px 20px;
+}
+
+/* the last row has the line of the pagination below it */
+.table tbody tr:last-child td,
+button.row:last-child {
+  border-bottom: 0;
+}
+
+.pagination {
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 767.98px) {
+  .card .pagination {
+    justify-content: center;
+    padding: 10px 12px;
+  }
+}

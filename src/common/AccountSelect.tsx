@@ -1,40 +1,46 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Select } from 'antd';
 import { useSelector } from 'react-redux';
-import { Autocomplete, TextField } from '@mui/material';
-import { SxProps } from '@mui/system';
+import { accountTypeName } from '../layouts/utils/accountUtils';
 import { Selectors } from '../store';
+import { AccountType } from '../types';
 
 interface AccountSelectProps {
-  fullWidth?: boolean;
-  sx?: SxProps;
   disabled?: boolean;
+  error?: string;
+  id: string;
+  /** Ids of the accounts, in the order to show them. */
   options: string[];
   value?: string;
   onChange: (value: string) => void;
-  label: string;
-  error?: string;
 }
-export const AccountSelect = ({ onChange, error, label, ...rest }: AccountSelectProps) => {
+
+/** Selects an account or a category. Typing in the field searches by name. */
+export const AccountSelect = ({ disabled, error, id, options, value, onChange }: AccountSelectProps) => {
   const accountMap = useSelector(Selectors.currentAccountMap);
-  const idToAccount = (id: string) => accountMap.get(id)?.name ?? '';
-  const groupByType = (id: string) => accountMap.get(id)!.type;
+  const [search, setSearch] = useState('');
+
+  const groups = new Map<AccountType | undefined, { label: string; value: string }[]>();
+  options.forEach((accountId) => {
+    const account = accountMap.get(accountId);
+    const group = groups.get(account?.type) ?? [];
+    groups.set(account?.type, [...group, { label: account?.name ?? '', value: accountId }]);
+  });
 
   return (
-    <Autocomplete
-      {...rest}
-      disableClearable
-      onChange={(e, value) => onChange(value)}
-      getOptionLabel={idToAccount}
-      groupBy={groupByType}
-      renderInput={(params) => (
-        <TextField
-          label={label}
-          variant={params.disabled ? 'filled' : 'outlined'}
-          placeholder={error}
-          error={!!error}
-          {...params}
-        />
-      )}
+    <Select
+      // otherwise Tab selects the first account of the open list although nothing was typed
+      defaultActiveFirstOption={search !== ''}
+      disabled={disabled}
+      id={id}
+      // the account of a transaction can be a removed one, which isn't among the options
+      labelRender={({ value }) => accountMap.get(String(value))?.name ?? ''}
+      onChange={onChange}
+      options={[...groups].map(([type, accounts]) => ({ label: accountTypeName(type, true), options: accounts }))}
+      placeholder={error}
+      showSearch={{ onSearch: setSearch, optionFilterProp: 'label' }}
+      status={error && !disabled ? 'error' : undefined}
+      value={value || undefined}
     />
   );
 };

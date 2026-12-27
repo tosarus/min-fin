@@ -1,68 +1,48 @@
-import React, { KeyboardEvent, useState } from 'react';
-import { useFormik } from 'formik';
-import { Box, BoxProps, TextField } from '@mui/material';
+import React, { useState } from 'react';
+import { Input } from 'antd';
+import styles from './EditableString.module.css';
 
-interface Props {
-  value: string;
-  name?: string;
+interface EditableStringProps {
   editing?: boolean;
-  onChanged: (name: string) => void;
+  name: string;
+  value: string;
   onCancel?: () => void;
+  onChanged: (value: string) => void;
 }
 
-const Editor = ({ sx, value, name, onChanged, onCancel = () => {} }: Props & BoxProps) => {
-  const formik = useFormik({
-    initialValues: { value },
-    onSubmit: ({ value }) => {
-      onChanged(value);
-    },
-  });
+/** A text that turns into a field when it's clicked. Enter saves, Escape or leaving the field cancels. */
+export const EditableString = ({ editing = false, name, value, onCancel, onChanged }: EditableStringProps) => {
+  const [edited, setEdited] = useState(editing ? value : undefined);
 
-  const handleLostFocus = () => {
-    onCancel();
+  const handleCancel = () => {
+    setEdited(undefined);
+    onCancel?.();
   };
 
-  const handleEscape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && edited !== undefined) {
       e.preventDefault();
-      handleLostFocus();
+      setEdited(undefined);
+      onChanged(edited);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      handleCancel();
     }
   };
 
-  return (
-    <Box sx={{ display: 'flex', ...sx }} component="form" onSubmit={formik.handleSubmit} onKeyDown={handleEscape}>
-      <TextField
-        sx={{ flex: '1 0 auto' }}
-        id="editable-string"
-        label={name}
-        value={formik.values.value}
-        onChange={formik.handleChange}
-        name="value"
-        size="small"
-        variant="standard"
-        onBlur={handleLostFocus}
-      />
-    </Box>
-  );
-};
-
-export const EditableString = ({ editing = false, onChanged, onCancel = () => {}, ...rest }: Props & BoxProps) => {
-  const [edit, setEdit] = useState(editing);
-  const { sx, value } = rest;
-  const handleChanged = (value: string) => {
-    setEdit(false);
-    onChanged(value);
-  };
-  const handleCancel = () => {
-    setEdit(false);
-    onCancel();
-  };
-
-  return edit ? (
-    <Editor {...rest} onChanged={handleChanged} onCancel={handleCancel} />
-  ) : (
-    <Box sx={{ ...sx, py: 1 }} onClick={() => setEdit(true)}>
+  return edited === undefined ? (
+    <button className={styles.text} onClick={() => setEdited(value)} title="Click to edit" type="button">
       {value}
-    </Box>
+    </button>
+  ) : (
+    <Input
+      aria-label={name}
+      autoFocus
+      onBlur={handleCancel}
+      onChange={(e) => setEdited(e.target.value)}
+      onKeyDown={handleKeyDown}
+      placeholder={name}
+      value={edited}
+    />
   );
 };

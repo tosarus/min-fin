@@ -1,9 +1,9 @@
 import React from 'react';
+import { Input, Segmented } from 'antd';
 import { useFormik } from 'formik';
-import { TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { EditorDialog } from '../../common';
-import { Account, AccountType, getPublicAccountTypes } from '../../types';
-import { accountTypeName } from '../utils';
+import { EditorDialog, Field } from '../../common';
+import { Account, getPublicAccountTypes } from '../../types';
+import { accountTypeName, typeLabel } from '../utils';
 
 interface AccountEditorProps {
   account: Partial<Account>;
@@ -25,46 +25,37 @@ export const AccountEditor = ({ account: { id, name = '', type }, onClose, onSub
     },
   });
 
-  const handleTypeChange = (e: React.MouseEvent, newType: AccountType) => {
-    formik.setFieldValue('type', newType);
-  };
-
   const hasErrors = () => !!Object.values(formik.errors).find((value) => !!value);
   const isTouched = () => !!Object.values(formik.touched).find((value) => !!value);
   const canSubmit = !hasErrors() && isTouched();
 
   return (
     <EditorDialog
-      title={`${id ? 'Edit' : 'Add'}  ${accountTypeName(formik.values.type)}`}
-      sx={{ display: 'flex', flexFlow: 'column', pb: 1 }}
+      title={`${id ? 'Edit' : 'Add'} ${accountTypeName(formik.values.type)}`}
       canSubmit={canSubmit}
       onClose={onClose}
       onSubmit={() => formik.handleSubmit()}
       onRemove={onRemove}>
-      <ToggleButtonGroup
-        fullWidth
-        exclusive
-        color="primary"
-        sx={{ mb: 2 }}
+      <Segmented
+        block
+        onChange={(type) => formik.setFieldValue('type', type)}
+        options={getPublicAccountTypes().map((type) => ({ label: typeLabel(type), value: type }))}
+        style={{ gridColumn: '1 / -1' }}
         value={formik.values.type}
-        onChange={handleTypeChange}>
-        {getPublicAccountTypes().map((type, i) => (
-          <ToggleButton key={i} value={type}>
-            {type}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-      <TextField
-        fullWidth
-        label="Name"
-        placeholder={formik.errors.name}
-        error={!!formik.errors.name}
-        {...formik.getFieldProps('name')}
-        onChange={(e) => {
-          formik.setFieldTouched('name');
-          formik.handleChange(e);
-        }}
       />
+      <Field id="name" label="Name" wide>
+        <Input
+          autoComplete="off"
+          id="name"
+          placeholder={formik.errors.name}
+          status={formik.errors.name ? 'error' : undefined}
+          {...formik.getFieldProps('name')}
+          onChange={(e) => {
+            formik.setFieldTouched('name', true, false);
+            formik.handleChange(e);
+          }}
+        />
+      </Field>
     </EditorDialog>
   );
 };

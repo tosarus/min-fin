@@ -7,6 +7,12 @@
   --color-border: #e4e6ef;
   --color-text: #1f2333;
   --color-text-secondary: #5b6178;
+  --color-income: #15803d;
+  --color-spending: #c81e1e;
+  --color-table-header: #f1f3f9;
+  --color-row-muted: #f8f9fc;
+  --color-row-hover: #f3f4fd;
+  --color-tag: #eceef4;
   /* marks a test environment such as PPE */
   --color-environment: #b45309;
 }

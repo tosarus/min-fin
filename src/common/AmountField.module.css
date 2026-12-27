@@ -1,0 +1,8 @@
+/* the button doesn't make the field higher */
+.amount button {
+  margin: -4px -6px -4px 0;
+}
+
+.amount input {
+  font-variant-numeric: tabular-nums;
+}

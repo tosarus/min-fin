@@ -28,12 +28,12 @@ export const AccountDetailsButtons = ({ account, month, onEdit }: AccountDetails
 
   return (
     <>
-      <FlexLink href={Links.accountsViewMonth(account.id, prevMonth)} sx={{ px: 1, ml: 1 }}>
+      <FlexLink href={Links.accountsViewMonth(account.id, prevMonth)} style={{ padding: '0 8px', marginLeft: 8 }}>
         <KeyboardDoubleArrowLeftIcon />
         <Typography>{formatShortMonth(prevMonth)}</Typography>
       </FlexLink>
       {nextMonth ? (
-        <FlexLink href={Links.accountsViewMonth(account.id, nextMonth)} sx={{ px: 1 }}>
+        <FlexLink href={Links.accountsViewMonth(account.id, nextMonth)} style={{ padding: '0 8px' }}>
           <Typography>{formatShortMonth(nextMonth)}</Typography>
           <KeyboardDoubleArrowRightIcon />
         </FlexLink>

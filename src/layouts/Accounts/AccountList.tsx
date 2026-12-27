@@ -33,9 +33,9 @@ export const AccountList = ({ sx, accounts, onSubmit }: AccountListProps) => {
 
   return (
     <Box sx={{ ...sx, display: 'flex', flexDirection: 'column', borderRight: '1px solid rgb(0, 0, 0, 0.1)' }}>
-      <Title sx={{ textAlign: 'left' }}>Accounts</Title>
+      <Title>Accounts</Title>
       {editable && <AccountEditor account={editable} onClose={handleClose} onSubmit={handleSubmit} />}
-      <RoundedLink href={Links.accounts()} route="">
+      <RoundedLink href={Links.accounts()}>
         <span>Net Worth</span>
         <AmountSpan amount={total} />
       </RoundedLink>

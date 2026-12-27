@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useSelector } from 'react-redux';
-import { makeStyledTable, renderDetails, StyledColumn } from '../../common';
+import { AmountSpan, DataColumn, DataTable, EntryCard, EntryDescription } from '../../common';
 import { Selectors } from '../../store';
-import { Account, Transaction, dateOrderCompare, TransactionType } from '../../types';
+import { Transaction, dateOrderCompare, TransactionType } from '../../types';
 import { formatShortDate, getDisplayName, negateAmount } from '../utils';
 
 interface TransactionTableProps {
@@ -12,35 +12,46 @@ interface TransactionTableProps {
 export const TransactionTable = ({ onEdit }: TransactionTableProps) => {
   const accountMap = useSelector(Selectors.currentAccountMap);
   const transactions = useSelector(Selectors.currentTransactions) ?? [];
-  const sortedTransactions = useMemo(() => sortTransactions(transactions), [transactions]);
+  const sortedTransactions = useMemo(() => [...transactions].sort(dateOrderCompare), [transactions]);
 
-  const headers = [] as StyledColumn<Transaction>[];
-  headers.push({ name: 'Date', value: (tr) => formatShortDate(tr.date), type: 'date' });
-  headers.push({ name: 'Description', value: (tr) => tr.description });
-  headers.push({ name: 'From', value: (tr) => buildName(tr.account_from, accountMap) });
-  headers.push({ name: 'To', value: (tr) => buildName(tr.account_to, accountMap) });
-  headers.push({ name: 'Amount', value: (tr) => buildAmount(tr), type: 'amount' });
+  const getName = (accountId: string) => getDisplayName(accountMap.get(accountId));
 
-  return makeStyledTable({
-    items: sortedTransactions,
-    headers,
-    detail: (tr) => renderDetails(tr.detail || ''),
-    onEdit,
-  });
+  const columns: DataColumn<Transaction>[] = [
+    { title: 'Date', narrow: true, render: (tr) => formatShortDate(tr.date) },
+    {
+      title: 'Description',
+      width: '40%',
+      render: (tr) => <EntryDescription name={tr.description} detail={tr.detail} pending={tr.pending} />,
+    },
+    { title: 'From', render: (tr) => getName(tr.account_from) },
+    { title: 'To', render: (tr) => getName(tr.account_to) },
+    { title: 'Amount', align: 'right', render: (tr) => <AmountSpan amount={getAmount(tr)} /> },
+  ];
+
+  const renderCard = (tr: Transaction) => {
+    const names = [getName(tr.account_from), getName(tr.account_to)].filter(Boolean).join(' → ');
+    return (
+      <EntryCard
+        amount={getAmount(tr)}
+        info={`${formatShortDate(tr.date)} · ${names}`}
+        name={tr.description}
+        pending={tr.pending}
+      />
+    );
+  };
+
+  return (
+    <DataTable
+      columns={columns}
+      isMuted={(tr) => tr.pending}
+      items={sortedTransactions}
+      listId="all"
+      onEdit={onEdit}
+      renderCard={renderCard}
+    />
+  );
 };
 
-function sortTransactions(transactions: Transaction[]) {
-  return [...transactions].sort(dateOrderCompare);
-}
-
-function buildAmount(tr: Transaction) {
-  if (tr.type === TransactionType.Expence) {
-    return negateAmount(tr.amount);
-  }
-  return tr.amount;
-}
-
-function buildName(accId: string, accMap: Map<string, Account>) {
-  const acc = accMap.get(accId);
-  return getDisplayName(acc);
+function getAmount(tr: Transaction) {
+  return tr.type === TransactionType.Expence ? negateAmount(tr.amount) : tr.amount;
 }

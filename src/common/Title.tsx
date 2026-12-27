@@ -1,8 +1,13 @@
 import React from 'react';
-import { Typography, TypographyProps } from '@mui/material';
+import styles from './Title.module.css';
 
-export const Title = ({ children, sx, variant }: TypographyProps) => (
-  <Typography sx={{ textAlign: 'center', ...sx }} component="h2" variant={variant ?? 'h5'} color="primary" gutterBottom>
+interface TitleProps {
+  children: React.ReactNode;
+  style?: React.CSSProperties;
+}
+
+export const Title = ({ children, style }: TitleProps) => (
+  <h2 className={styles.title} style={style}>
     {children}
-  </Typography>
+  </h2>
 );

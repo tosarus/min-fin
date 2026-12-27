@@ -1,0 +1,35 @@
+.name {
+  font-weight: 500;
+}
+
+.pending {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--color-tag);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.secondary {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.left {
+  min-width: 0;
+}
+
+.right {
+  flex: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

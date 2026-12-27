@@ -7,16 +7,21 @@ export function accountTypeName(type?: AccountType, plural?: boolean): string {
     case AccountType.Credit:
       return plural ? 'Credit Cards' : 'Credit Card';
     case AccountType.Expence:
-      return plural ? 'Expence Categories' : 'Expence Category';
+      return plural ? 'Expense Categories' : 'Expense Category';
     case AccountType.Income:
       return plural ? 'Income Categories' : 'Income Category';
     case AccountType.Opening:
-      return 'Beginning Balace';
+      return 'Beginning Balance';
     case AccountType.Removed:
       return 'Removed Accounts';
     default:
       return 'Unknown';
   }
+}
+
+/** Name of a type on a button, without the misspelling of the stored value. */
+export function typeLabel(type: AccountType | TransactionType) {
+  return type === AccountType.Expence ? 'Expense' : type.charAt(0).toUpperCase() + type.slice(1);
 }
 
 export function getDisplayName(account?: Account) {

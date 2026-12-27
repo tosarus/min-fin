@@ -1,10 +1,9 @@
 import React from 'react';
 import { useFormik } from 'formik';
 import { useSelector } from 'react-redux';
-import { Typography } from '@mui/material';
-import { AccountSelect, AmountField, AmountSpan, EditorDialog } from '../../common';
+import { AccountSelect, AmountField, AmountSpan, EditorDialog, Field } from '../../common';
 import { Selectors } from '../../store';
-import { Account, BudgetAccount, calculateAmount, CalculatedAmount } from '../../types';
+import { Account, BudgetAccount, calculateAmount } from '../../types';
 import { formatMonth, getBudgetAccountIds, positiveAmount } from '../utils';
 
 interface BudgetEditorProps {
@@ -34,9 +33,9 @@ export const BudgetEditor = ({ budget, planned, onClose, onSubmit, onRemove }: B
     },
   });
 
-  const handleCalculate = ({ amount }: CalculatedAmount) => {
-    formik.setFieldValue('amount', amount);
-    formik.setFieldTouched('amount');
+  const handleCalculate = () => {
+    formik.setFieldTouched('amount', true, false);
+    formik.setFieldValue('amount', calculateAmount(formik.values.amount)?.amount);
   };
 
   const handleRemove = budget.id ? () => onRemove(budget.id) : undefined;
@@ -50,34 +49,34 @@ export const BudgetEditor = ({ budget, planned, onClose, onSubmit, onRemove }: B
   return (
     <EditorDialog
       title={
-        (!budget.id ? 'Creating budget' : 'Editing budget') +
-        (budget.account_id ? ` for ${idToAccount(budget.account_id)}` : '')
+        (!budget.id ? 'Add Budget' : 'Edit Budget') + (budget.account_id ? ` for ${idToAccount(budget.account_id)}` : '')
       }
-      sx={{ display: 'flex', flexFlow: 'column' }}
       canSubmit={canSubmit}
       onClose={onClose}
       onSubmit={() => formik.handleSubmit()}
       onRemove={handleRemove}>
-      <AccountSelect
-        fullWidth
-        disabled={!!budget.account_id}
-        sx={{ mb: 2, mt: 0.75 }}
-        options={getUnplannedAccountIds(accounts, planned)}
-        value={formik.values.account_id}
-        onChange={(value) => {
-          formik.setFieldValue('account_id', value);
-          formik.setFieldTouched('account_id', true);
-        }}
-        label="Category"
-        error={formik.errors.account_id}
-      />
-      <AmountField {...formik.getFieldProps('amount')} onCalculate={handleCalculate} />
+      <Field id="account_id" label="Category">
+        <AccountSelect
+          id="account_id"
+          disabled={!!budget.account_id}
+          error={formik.errors.account_id}
+          onChange={(value) => {
+            formik.setFieldTouched('account_id', true, false);
+            formik.setFieldValue('account_id', value);
+          }}
+          options={getUnplannedAccountIds(accounts, planned)}
+          value={formik.values.account_id}
+        />
+      </Field>
+      <Field id="amount" label="Amount">
+        <AmountField id="amount" {...formik.getFieldProps('amount')} onCalculate={handleCalculate} />
+      </Field>
       {!budget.id && budget.amount && (
-        <Typography>
-          <span>{budget.amount.includes('-') ? 'Spent ' : 'Earned '}</span>
+        <div style={{ gridColumn: '1 / -1' }}>
+          {budget.amount.includes('-') ? 'Spent ' : 'Earned '}
           <AmountSpan amount={budget.amount} />
-          <span> in {formatMonth(budget.month)}</span>
-        </Typography>
+          {` in ${formatMonth(budget.month)}`}
+        </div>
       )}
     </EditorDialog>
   );

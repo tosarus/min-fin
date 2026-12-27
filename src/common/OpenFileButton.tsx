@@ -1,9 +1,7 @@
-import React from 'react';
-import { Button } from '@mui/material';
-import { SxProps } from '@mui/system';
+import React, { useRef } from 'react';
+import { Button } from 'antd';
 
 type OpenFileButtonProps = {
-  sx?: SxProps;
   children: React.ReactNode;
   accept?: string;
 } & (
@@ -17,7 +15,9 @@ type OpenFileButtonProps = {
     }
 );
 
-export const OpenFileButton = ({ sx, children, accept, onFile, onText }: OpenFileButtonProps) => {
+export const OpenFileButton = ({ children, accept, onFile, onText }: OpenFileButtonProps) => {
+  const input = useRef<HTMLInputElement>(null);
+
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     e.preventDefault();
 
@@ -32,10 +32,11 @@ export const OpenFileButton = ({ sx, children, accept, onFile, onText }: OpenFil
     }
     e.target.value = '';
   };
+
   return (
-    <Button sx={sx} component="label">
-      {children}
-      <input onChange={handleFileInput} accept={accept} type="file" hidden />
-    </Button>
+    <>
+      <Button onClick={() => input.current?.click()}>{children}</Button>
+      <input ref={input} onChange={handleFileInput} accept={accept} type="file" hidden />
+    </>
   );
 };

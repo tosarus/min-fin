@@ -52,7 +52,7 @@ export const CashFlowList = ({ account }: CashFlowListProps) => {
 
   return (
     <>
-      <Title sx={{ display: 'flex', alignItems: 'baseline' }}>
+      <Title>
         <span>Transactions</span>
         <Button onClick={handleAdd}>Add</Button>
       </Title>

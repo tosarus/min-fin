@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
+import { Checkbox, Flex, Input, Segmented } from 'antd';
 import { useFormik } from 'formik';
 import { useSelector } from 'react-redux';
-import { Checkbox, FormControlLabel, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { AccountSelect, AmountField, ArrayAutocomplete, EditorDialog } from '../../common';
+import { AccountSelect, AmountField, DateField, EditorDialog, Field, TagsSelect } from '../../common';
 import { Selectors } from '../../store';
-import { AccountType, calculateAmount, CashFlow, dateOrderCompare, TransactionType } from '../../types';
-import { getAccountIdsByCategory, getAccountType, getAssetAccountIds, positiveAmount, transactionTypes } from '../utils';
+import { calculateAmount, CashFlow, TransactionType } from '../../types';
+import { getAccountIdsByCategory, getAccountType, getAssetAccountIds, transactionTypes, typeLabel } from '../utils';
 import { Contract, parseTags, withCalculatedAmount } from './Contract';
+import { applySuggestion, buildSuggestions } from './suggestions';
 
 interface ContractEditorProps {
   contract: Contract;
@@ -14,32 +15,6 @@ interface ContractEditorProps {
   onSubmit: (contract: Contract) => void;
   onRemove: (id?: string) => void;
 }
-
-interface CategorySuggestion {
-  account: string;
-  type: TransactionType;
-  amount?: string;
-  detail?: string;
-  tags?: string[];
-}
-
-const buildCategorySuggestions = (cashFlows: CashFlow[]) => {
-  const suggestions = new Map<string, CategorySuggestion>();
-  for (const flow of [...cashFlows].sort(dateOrderCompare)) {
-    if (flow.type === TransactionType.Opening || suggestions.has(flow.description)) {
-      continue;
-    }
-    const amount = flow.recurring ? positiveAmount(flow.amount) : undefined;
-    const detail = flow.recurring ? flow.detail : undefined;
-    const tags = flow.recurring ? parseTags(flow.tag) : undefined;
-    if (flow.type === TransactionType.Transfer) {
-      suggestions.set(flow.description, { account: flow.account_id, type: flow.type, amount, detail, tags });
-    } else {
-      suggestions.set(flow.description, { account: flow.other_account_id, type: flow.type, amount, detail, tags });
-    }
-  }
-  return suggestions;
-};
 
 const buildTagOptions = (cashFlows: CashFlow[]) => {
   const tags = new Set<string>();
@@ -50,7 +25,7 @@ const buildTagOptions = (cashFlows: CashFlow[]) => {
 export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: ContractEditorProps) => {
   const accounts = useSelector(Selectors.currentAccounts) ?? [];
   const cashFlows = useSelector(Selectors.currentCashFlows) ?? [];
-  const categorySuggestions = useMemo(() => buildCategorySuggestions(cashFlows), [cashFlows]);
+  const suggestions = useMemo(() => buildSuggestions(cashFlows), [cashFlows]);
   const tagOptions = useMemo(() => buildTagOptions(cashFlows), [cashFlows]);
 
   const formik = useFormik({
@@ -73,131 +48,98 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
       return errors;
     },
   });
+  const { errors, values } = formik;
 
-  const handleTypeChange = (e: React.MouseEvent, newType: TransactionType) => {
-    newType = newType ?? TransactionType.Expence;
-    formik.setFieldValue('otherAccount', undefined);
-    formik.setFieldValue('type', newType);
+  // changes the values in one step, so that they are validated together
+  const update = (changed: Partial<Contract>) => {
+    Object.keys(changed).forEach((name) => formik.setFieldTouched(name, true, false));
+    formik.setValues({ ...values, ...changed });
   };
 
   const handleCalculate = () => {
-    formik.setValues(withCalculatedAmount(formik.values));
-    formik.setFieldTouched('amount');
+    update(withCalculatedAmount(values));
   };
 
   const handleDescriptionBlur = (e: React.FocusEvent) => {
-    if (formik.values.type === TransactionType.Opening || !formik.values.description || formik.values.otherAccount) {
+    formik.handleBlur(e);
+    if (values.type === TransactionType.Opening || values.otherAccount) {
       return;
     }
-
-    const suggestion = categorySuggestions.get(formik.values.description);
+    const suggestion = suggestions.get(values.description);
     if (suggestion) {
-      if (suggestion.amount) {
-        formik.setFieldValue('amount', suggestion.amount);
-        formik.setFieldValue('detail', suggestion.detail ?? '');
-        formik.setFieldValue('tags', suggestion.tags ?? []);
-        formik.setFieldValue('recurring', true);
-      }
-      formik.setFieldValue('type', suggestion.type);
-      if (
-        suggestion.type !== TransactionType.Transfer ||
-        getAccountType(accounts, formik.values.account) === AccountType.Banking
-      ) {
-        formik.setFieldValue('otherAccount', suggestion.account);
-      } else if (formik.values.account !== suggestion.account) {
-        // swap accounts for transfers to credit account
-        const myAccount = formik.values.account;
-        formik.setFieldValue('account', suggestion.account);
-        formik.setFieldValue('otherAccount', myAccount);
-      }
+      formik.setValues(applySuggestion(values, suggestion, getAccountType(accounts, values.account)));
     }
-
-    formik.handleBlur(e);
   };
 
   const handleRemove = contract.id ? () => onRemove(contract.id) : undefined;
 
-  const updateFormik = (name: string, value: any) => {
-    formik.setFieldValue(name, value);
-    formik.setFieldTouched(name);
-  };
-
-  const sxLeft = { mb: 2, mr: 2, flex: '1 0 350px' };
-  const sxRight = { mb: 2, flex: '1 0 170px' };
-
-  const hasErrors = () => !!Object.values(formik.errors).find((value) => !!value);
+  const hasErrors = () => !!Object.values(errors).find((value) => !!value);
   const isTouched = () => !!Object.values(formik.touched).find((value) => !!value);
   const canSubmit = !hasErrors() && (formik.dirty || isTouched());
 
   return (
     <EditorDialog
       title={`${contract.id ? 'Edit' : 'Add'} Transaction`}
-      sx={{ display: 'flex', flexFlow: 'row wrap', pb: 1 }}
       canSubmit={canSubmit}
       onClose={onClose}
       onSubmit={() => formik.handleSubmit()}
       onRemove={handleRemove}>
-      <AccountSelect
-        fullWidth
-        sx={{ mb: 2, mt: 1 }}
-        options={getAssetAccountIds(accounts)}
-        value={formik.values.account}
-        onChange={(value) => updateFormik('account', value)}
-        label="Account"
-        error={formik.errors.account}
+      <Field id="account" label="Account" wide>
+        <AccountSelect
+          id="account"
+          error={errors.account}
+          onChange={(account) => update({ account })}
+          options={getAssetAccountIds(accounts)}
+          value={values.account}
+        />
+      </Field>
+      <Segmented
+        block
+        onChange={(type) => update({ type, otherAccount: '' })}
+        options={transactionTypes().map((type) => ({ label: typeLabel(type), value: type }))}
+        style={{ gridColumn: '1 / -1' }}
+        value={values.type}
       />
-      <ToggleButtonGroup
-        fullWidth
-        exclusive
-        color="primary"
-        sx={{ mb: 2 }}
-        value={formik.values.type}
-        onChange={handleTypeChange}
-        id="contract-type">
-        {transactionTypes().map((type, i) => (
-          <ToggleButton key={i} value={type}>
-            {type}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-      <TextField
-        label="Description"
-        placeholder={formik.errors.description}
-        error={!!formik.errors.description}
-        sx={sxLeft}
-        {...formik.getFieldProps('description')}
-        onBlur={handleDescriptionBlur}
-      />
-      <TextField type="date" label="Date" sx={sxRight} {...formik.getFieldProps('date')} />
-      <AccountSelect
-        disabled={formik.values.type === TransactionType.Opening}
-        sx={sxLeft}
-        options={getAccountIdsByCategory(accounts, formik.values.account ?? '', formik.values.type)}
-        value={formik.values.otherAccount}
-        onChange={(value) => updateFormik('otherAccount', value)}
-        label={formik.values.type === TransactionType.Transfer ? 'Destination Account' : 'Category'}
-        error={formik.errors.otherAccount}
-      />
-      <AmountField sx={sxRight} {...formik.getFieldProps('amount')} onCalculate={handleCalculate} />
-      <TextField fullWidth multiline rows={2} label="Details" sx={{ mb: 2 }} {...formik.getFieldProps('detail')} />
-      <ArrayAutocomplete
-        fullWidth
-        value={formik.values.tags}
-        onChange={(value) => updateFormik('tags', value)}
-        options={tagOptions}
-        label="Tags"
-      />
-      <FormControlLabel
-        control={
-          <Checkbox checked={formik.values.recurring} onChange={(e, checked) => updateFormik('recurring', checked)} />
-        }
-        label="Recurring"
-        sx={{ ml: 'auto' }}
-      />
-      <FormControlLabel
-        control={<Checkbox checked={formik.values.pending} onChange={(e, checked) => updateFormik('pending', checked)} />}
-        label="Pending"
-      />
+      <Field id="description" label="Description">
+        <Input
+          autoComplete="off"
+          id="description"
+          placeholder={errors.description}
+          status={errors.description ? 'error' : undefined}
+          {...formik.getFieldProps('description')}
+          onBlur={handleDescriptionBlur}
+        />
+      </Field>
+      <Field id="date" label="Date">
+        <DateField id="date" onChange={(date) => update({ date })} value={values.date} />
+      </Field>
+      <Field id="otherAccount" label={values.type === TransactionType.Transfer ? 'Destination Account' : 'Category'}>
+        <AccountSelect
+          id="otherAccount"
+          disabled={values.type === TransactionType.Opening}
+          error={errors.otherAccount}
+          onChange={(otherAccount) => update({ otherAccount })}
+          options={getAccountIdsByCategory(accounts, values.account, values.type)}
+          value={values.otherAccount}
+        />
+      </Field>
+      <Field id="amount" label="Amount">
+        <AmountField id="amount" {...formik.getFieldProps('amount')} onCalculate={handleCalculate} />
+      </Field>
+      <Field id="detail" label="Details" wide>
+        <Input.TextArea id="detail" rows={2} {...formik.getFieldProps('detail')} />
+      </Field>
+      <Field id="tags" label="Tags" wide>
+        <TagsSelect id="tags" onChange={(tags) => update({ tags })} options={tagOptions} value={values.tags} />
+      </Field>
+      <Flex gap={24} style={{ gridColumn: '1 / -1' }}>
+        <Checkbox checked={values.recurring} onChange={(e) => update({ recurring: e.target.checked })}>
+          Recurring
+        </Checkbox>
+        <Checkbox checked={values.pending} onChange={(e) => update({ pending: e.target.checked })}>
+          Pending
+        </Checkbox>
+      </Flex>
     </EditorDialog>
   );
 };

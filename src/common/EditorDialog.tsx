@@ -1,52 +1,67 @@
-import React, { useState } from 'react';
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
-import { SxProps } from '@mui/system';
+import React from 'react';
+import { Button, Modal } from 'antd';
+import { CloseOutlined } from '@ant-design/icons';
+import styles from './EditorDialog.module.css';
+import { useIsPhone } from './useMediaQuery';
 
 interface EditorDialogProps {
-  title: string;
-  sx?: SxProps;
   canSubmit: boolean;
   children: React.ReactNode;
+  title: string;
   onClose: () => void;
-  onSubmit: () => void;
   onRemove?: () => void;
+  onSubmit: () => void;
 }
 
-export const EditorDialog = (props: EditorDialogProps) => {
-  const { canSubmit, title, children, sx, onClose, onSubmit, onRemove } = props;
-  const [open, setOpen] = useState(true);
-  const handleCancel = () => {
-    setOpen(false);
-    onClose();
-  };
+/** The fields are placed in two columns, a wide and a narrow one. On a phone it's one column on the full screen. */
+export const EditorDialog = ({ canSubmit, children, title, onClose, onRemove, onSubmit }: EditorDialogProps) => {
+  const isPhone = useIsPhone();
 
-  const handleSubmit = () => {
-    setOpen(false);
-    onSubmit();
-  };
-
-  const handleRemove = () => {
-    setOpen(false);
-    if (onRemove) {
-      onRemove();
-    }
-  };
+  const save = (
+    <Button block={isPhone} disabled={!canSubmit} onClick={onSubmit} type="primary">
+      Save
+    </Button>
+  );
+  const remove = onRemove && (
+    <Button className={styles.remove} danger onClick={onRemove} type="text">
+      Remove
+    </Button>
+  );
 
   return (
-    <Dialog open={open} onClose={handleCancel} fullWidth sx={{ pb: '10%' }}>
-      <DialogTitle>{title}</DialogTitle>
-      <DialogContent sx={sx}>{children}</DialogContent>
-      <DialogActions sx={{ pl: 2, pr: 2 }}>
-        {onRemove && (
-          <Button sx={{ mr: 'auto' }} onClick={handleRemove}>
-            Remove
-          </Button>
-        )}
-        <Button disabled={!canSubmit} onClick={handleSubmit} type="submit">
-          Save
-        </Button>
-        <Button onClick={handleCancel}>Cancel</Button>
-      </DialogActions>
-    </Dialog>
+    <Modal
+      classNames={
+        isPhone
+          ? { body: styles.phoneBody, container: styles.phoneContainer, footer: styles.phoneFooter, wrapper: styles.phone }
+          : undefined
+      }
+      closable={false}
+      footer={
+        isPhone ? (
+          save
+        ) : (
+          <div className={styles.footer}>
+            {remove}
+            {save}
+            <Button onClick={onClose}>Cancel</Button>
+          </div>
+        )
+      }
+      onCancel={onClose}
+      open
+      title={
+        isPhone ? (
+          <div className={styles.phoneTitle}>
+            <Button aria-label="Cancel" icon={<CloseOutlined />} onClick={onClose} type="text" />
+            {title}
+            {remove}
+          </div>
+        ) : (
+          title
+        )
+      }
+      width={600}>
+      <div className={styles.fields}>{children}</div>
+    </Modal>
   );
 };

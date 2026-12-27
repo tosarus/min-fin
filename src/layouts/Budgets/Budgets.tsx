@@ -79,7 +79,7 @@ export const Budgets = () => {
 
   return (
     <Box sx={{ display: 'flex', flexFlow: 'column', overflow: 'hidden', pr: 2 }}>
-      <Title sx={rightBlock}>Budgets</Title>
+      <Title style={{ paddingLeft: rightBlock.pl }}>Budgets</Title>
       <MonthSelection sx={{ ...rightBlock, mb: 3 }} value={month} onChange={handleMonthChange} />
       {editable && (
         <BudgetEditor
