@@ -65,7 +65,14 @@
 
   /* four types fit on the smallest phones */
   .fields.fields :global(.ant-segmented-item-label) {
+    min-height: 44px;
     padding: 0 4px;
     font-size: 15px;
+    line-height: 44px;
+  }
+
+  .fields.fields :global(.ant-checkbox-wrapper) {
+    align-items: center;
+    min-height: 44px;
   }
 }

@@ -6,7 +6,7 @@ import { Account, getAssetAccountTypes } from '../../types';
 import { MonthLinks } from '../MonthLinks';
 import page from '../Page.module.css';
 import { Links, Routes } from '../listViews';
-import { formatMonth } from '../utils';
+import { formatMonth, parseMonth } from '../utils';
 import { AccountAssetDetails } from './AccountAssetDetails';
 import { AccountBudgetDetails } from './AccountBudgetDetails';
 import styles from './Accounts.module.css';
@@ -19,7 +19,7 @@ interface AccountDetailsProps {
 export const AccountDetails = ({ account, onEdit }: AccountDetailsProps) => {
   const [, params] = useRoute(Routes.AccountsView);
   const isPhone = useIsPhone();
-  const month = params?.month;
+  const month = parseMonth(params?.month);
   const isAsset = getAssetAccountTypes().includes(account.type);
 
   const edit = !month && (

@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status: PPE runs at `https://min-fin-ppe.onrender.com` and steps 1 to 6 are done, 2026-12-26. Next is step 7. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
+Status, 2026-12-26: steps 1 to 6 are done, and so are the fixes from [the review](plan-ui-refresh_review.md). Next is step 7. PPE runs at `https://min-fin-ppe.onrender.com` and shows them once `fixes` is pushed and deployed there. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
 
 ## Goal
 
@@ -11,7 +11,15 @@ Give Min-Fin a modern look by replacing MUI with [Ant Design](https://ant.design
 
 Mockup with made-up data: [Min-Fin color sketches](https://claude.ai/artifact/G2RastrYxorpPBKeGuyTm9) (private).
 
-**Not included:** new features, dark mode, or changes to calculations. The only server change is removing the Demo code.
+**Not included:** new features, dark mode, or changes to calculations.
+
+Server changes:
+
+- The Demo code is removed.
+- `/api/public/info` replaces `/api/public/version`. The footer shows the commit from it, and on PPE also the branch.
+- `APP_ENV` marks a test environment such as PPE.
+- The Google profile picture is saved at sign-in, and the security policy allows pictures from Google.
+- A preview server with made-up data, for development only.
 
 ## Decisions
 
@@ -69,7 +77,7 @@ Rules:
 - Everything you tap is at least 44 px high, and text in fields is at least 16 px, so iPhones don't zoom in.
 - The amount field keeps the normal keyboard. Number keyboards have no `+`, `*`, `(` or `$` on most phones, which the calculator needs.
 - The phone's back button returns to the account list, so each screen keeps its own address. `/accounts` is the list on a phone and `/transactions` shows all transactions. On a computer, `/transactions` redirects to `/accounts`.
-- Between 768 and 1100 px wide, the computer layout is used with the side menu collapsed.
+- Between 768 and 1100 px wide, the computer layout is used with the side menu collapsed. When the transaction table gets less than 560 px, it becomes the same list as on a phone, because the columns don't fit.
 
 ## Size of the work
 
@@ -81,7 +89,7 @@ Rules:
 | `Box`, `Typography` and `sx` styles | `Flex`, `Typography`, `Card` and CSS modules |
 | `Dialog` | `Modal` |
 | `TextField` | `Input`, with labels above the field |
-| `TextField type="date"` | `DatePicker` |
+| `TextField type="date"` | `DatePicker`, on a phone its own date input |
 | `ToggleButtonGroup` | `Segmented` |
 | `Autocomplete` for accounts | `Select` with search and groups |
 | `Autocomplete` for tags | `Select` in tags mode |
@@ -152,14 +160,14 @@ Check that a transaction added on PPE does **not** show up in production.
 - the marking of pending rows
 - the header staying visible while scrolling
 
-On a phone, the same component shows the rows as a list. `EditorDialog` is full screen there, so all editors get it at once.
+On a phone, or when there's no room for the columns, the same component shows the rows as a list. `EditorDialog` is full screen there, so all editors get it at once.
 
 ### 4. Accounts and transactions (large, done)
 
 - [x] Account list with groups, balances and net worth.
 - [x] Account details.
 - [x] Phone: separate list and account screens, with back navigation. Back returns to the page you came from, which can also be Budgets, and closes an open editor first.
-- [x] Between 768 and 1100 px wide, the transaction table was wider than its space, so the amounts were cut off (fixed in step 3).
+- [x] Between 768 and 1100 px wide, the transaction table was wider than its space, so the amounts were cut off. Without room for the columns it's now a list (fixed after the review).
 - [x] Correct misspelled labels, such as "Expence Categories" and "Beginning Balace" (done in step 3). Only the displayed text changes, because the stored values can't change without a data migration.
 - [x] Transaction editor (done in step 3). These must keep working:
   - The amount is calculated with Enter, with the button in the field, or on Save, and the formula is copied to an empty Details field. Leaving the field never changes the text. An unfinished amount gets a red border and can't be saved.
@@ -184,8 +192,9 @@ On a phone, the same component shows the rows as a list. `EditorDialog` is full 
 
 - [ ] Remove `@mui/*`, `@emotion/*`, `src/muiTheme.ts`, the unused `LoadingDots` and any leftover styles.
 - [x] Update the icons and the color in `manifest.json` and `index.html` (done early). The header gets the new logo in step 2.
-- [ ] Compare the download size. Today it's 774 kB, or 246 kB compressed. If it grows by more than 20%, load Settings and Budgets only when they're opened.
+- [ ] Compare the download size. Before the refresh it was 774 kB, or 246 kB compressed. About 366 kB compressed is expected without MUI, and that's accepted: loading Settings and Budgets only when they're opened would save about 7 kB.
 - [ ] Run `yarn audit` in the codespace.
+- [ ] Raise the version in `package.json` just before merging to `master`.
 
 ## Checks before release
 
@@ -196,12 +205,13 @@ Automated:
 
 By hand on PPE, **on a computer and on your phone**:
 
-- [ ] Every page shows the same numbers as its "before" screenshot, and on a computer the same columns.
+- [ ] Every page shows the same numbers as its "before" screenshot, and on a computer the same columns. Two differences are intended: the spending total on Budgets has no minus sign, and a spending category with more refunds than spending shows a negative amount.
 - [ ] Nothing scrolls sideways at 360 px wide, and the back button works as expected.
 - [ ] Add, edit and delete a transaction, a budget and an account.
 - [ ] Enter `3x$12.99` and `$1,200+50` as amounts.
 - [ ] Use the transaction editor with the keyboard only.
 - [ ] Scroll and page through an account with many transactions.
+- [ ] Type a date on a computer, such as `12/24/2026`, and pick one on your phone.
 - [ ] Import a CSV, export the transactions and switch workbooks.
 
 **Going back:** nothing in the database changes, so redeploying the previous version is enough.

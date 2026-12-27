@@ -27,5 +27,6 @@ export * from './TagsSelect';
 export * from './Title';
 export * from './UserAvatar';
 export * from './useDispatchedRender';
+export * from './useLeavePage';
 export * from './useMediaQuery';
 export * from './useToggle';

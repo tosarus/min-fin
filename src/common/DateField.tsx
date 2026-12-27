@@ -1,6 +1,8 @@
 import React from 'react';
-import { DatePicker } from 'antd';
+import { DatePicker, Input } from 'antd';
 import dayjs from 'dayjs';
+import styles from './DateField.module.css';
+import { DATE_FORMATS } from './dateFormats';
 import { useIsPhone } from './useMediaQuery';
 
 interface DateFieldProps {
@@ -10,18 +12,27 @@ interface DateFieldProps {
   onChange: (value: string) => void;
 }
 
-// the first one is shown, the others can be typed as well
-const FORMATS = ['MMM D, YYYY', 'M/D/YYYY', 'M/D/YY', 'M/D', 'YYYY-MM-DD'];
-
 export const DateField = ({ id, value, onChange }: DateFieldProps) => {
   const isPhone = useIsPhone();
+
+  if (isPhone) {
+    // the phone's own calendar always fits the screen
+    return (
+      <Input
+        className={styles.date}
+        id={id}
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+        type="date"
+        value={value}
+      />
+    );
+  }
+
   return (
     <DatePicker
       allowClear={false}
-      format={FORMATS}
+      format={DATE_FORMATS}
       id={id}
-      // no keyboard over the calendar
-      inputReadOnly={isPhone}
       onChange={(date) => date && onChange(date.format('YYYY-MM-DD'))}
       value={dayjs(value)}
     />

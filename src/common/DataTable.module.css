@@ -77,12 +77,17 @@
   background: var(--color-row-hover);
 }
 
-/* a row on a phone */
+.row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* a row of the list, when there's no room for columns */
 button.row {
   display: block;
   width: 100%;
   min-height: 64px;
-  padding: 9px 16px;
+  padding: 9px 20px;
   border: 0;
   border-bottom: 1px solid var(--color-border);
   background: none;
@@ -97,6 +102,14 @@ button.row {
   flex: none;
   justify-content: flex-end;
   padding: 10px 20px;
+}
+
+.pagination input {
+  font-family: inherit;
+}
+
+.pagination :global(.ant-pagination-total-text) {
+  white-space: nowrap;
 }
 
 /* the last row has the line of the pagination below it */
@@ -121,8 +134,22 @@ button.row:last-child {
     scroll-margin-top: 12px;
   }
 
+  button.row {
+    padding: 9px 16px;
+  }
+
   .card .pagination {
+    flex-wrap: wrap;
     justify-content: center;
     padding: 10px 12px;
+  }
+
+  /* above the page, because five digits don't fit next to it */
+  .card .pagination :global(.ant-pagination-total-text) {
+    flex: 1 0 100%;
+    height: auto;
+    margin: 0;
+    line-height: 20px;
+    text-align: center;
   }
 }

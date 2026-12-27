@@ -5,7 +5,7 @@ import { AmountSpan, DataColumn, DataTable, EntryCard, EntryDescription } from '
 import { Selectors } from '../../store';
 import { Account, CashFlow, dateOrderPendingCompare, getAssetAccountTypes } from '../../types';
 import { Routes } from '../listViews';
-import { formatShortDate, getDisplayName, getFlowAccountFilter, withinMonthFilter } from '../utils';
+import { formatShortDate, getDisplayName, getFlowAccountFilter, parseMonth, withinMonthFilter } from '../utils';
 
 interface CashFlowTableProps {
   account: Account;
@@ -15,7 +15,7 @@ interface CashFlowTableProps {
 
 export const CashFlowTable = ({ account, onAdd, onEdit }: CashFlowTableProps) => {
   const [, params] = useRoute(Routes.AccountsView);
-  const month = params?.month;
+  const month = parseMonth(params?.month);
   const accountMap = useSelector(Selectors.currentAccountMap);
   const cashFlows = useSelector(Selectors.currentCashFlows) ?? [];
   const sortedCashFlows = useMemo(() => sortCashFlows(cashFlows, account, month), [account, cashFlows, month]);

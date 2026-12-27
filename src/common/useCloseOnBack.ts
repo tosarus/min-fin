@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 
+/** Tells if the current entry of the browser history is an open dialog. */
+export const isDialogOpen = () => !!window.history.state?.dialog;
+
 /**
  * Makes the back button of a phone close a full screen dialog instead of leaving the page behind it.
  * The open dialog is an extra entry in the browser history with the same address.
@@ -16,15 +19,14 @@ export const useCloseOnBack = (enabled: boolean, onClose: () => void) => {
     if (!enabled) {
       return;
     }
-    const hasEntry = () => !!window.history.state?.dialog;
     const handleBack = () => {
-      if (!hasEntry()) {
+      if (!isDialogOpen()) {
         close.current();
       }
     };
 
     isOpen.current = true;
-    if (!hasEntry()) {
+    if (!isDialogOpen()) {
       window.history.pushState({ ...window.history.state, dialog: true }, '');
     }
     window.addEventListener('popstate', handleBack);
@@ -34,7 +36,7 @@ export const useCloseOnBack = (enabled: boolean, onClose: () => void) => {
       window.removeEventListener('popstate', handleBack);
       // later, because in development React runs every effect twice
       setTimeout(() => {
-        if (!isOpen.current && hasEntry()) {
+        if (!isOpen.current && isDialogOpen()) {
           window.history.back();
         }
       });

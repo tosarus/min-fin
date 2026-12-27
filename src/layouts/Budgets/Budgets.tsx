@@ -8,7 +8,7 @@ import { AccountType, BudgetAccount, getBudgetAccountTypes } from '../../types';
 import { MonthLinks } from '../MonthLinks';
 import page from '../Page.module.css';
 import { Links, Routes } from '../listViews';
-import { getCurrentMonth, sameMonthFilter, withinMonthFilter } from '../utils';
+import { getCurrentMonth, parseMonth, sameMonthFilter, withinMonthFilter } from '../utils';
 import { BudgetEditor } from './BudgetEditor';
 import { BudgetGroup } from './BudgetGroup';
 import { BudgetPlanningInfo } from './BudgetPlanningInfo';
@@ -26,7 +26,7 @@ export const Budgets = () => {
   const [editable, setEditable] = useState<Partial<BudgetAccount>>();
   const [, params] = useRoute(Routes.Budgets);
   const [, setLocation] = useLocation();
-  const month = params?.month ?? getCurrentMonth();
+  const month = parseMonth(params?.month) ?? getCurrentMonth();
 
   const monthBudgets = useMemo(() => budgets.filter(sameMonthFilter(month)), [budgets, month]);
   const monthFlows = useMemo(() => cashFlows.filter(withinMonthFilter(month)), [cashFlows, month]);

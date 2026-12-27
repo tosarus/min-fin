@@ -19,6 +19,12 @@ export function sameMonthFilter(month?: string) {
   return (v: { month: string }) => m.isSame(v.month, 'month');
 }
 
+/** The first day of the month in an address, which can be edited to anything. */
+export function parseMonth(text?: string) {
+  const [month] = text?.match(/^\d{4}-(0[1-9]|1[0-2])(?=-\d\d$|$)/) ?? [];
+  return month && `${month}-01`;
+}
+
 export function getPreviousMonth(month: string) {
   return dayjs(month).subtract(1, 'month').startOf('month').format('YYYY-MM-DD');
 }

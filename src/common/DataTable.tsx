@@ -4,7 +4,11 @@ import { PlusOutlined } from '@ant-design/icons';
 import styles from './DataTable.module.css';
 import { FloatingButton } from './FloatingButton';
 import { getCurrentPage, getPageItems, PAGE_SIZES, Paging } from './paging';
+import { useIsNarrow } from './useIsNarrow';
 import { useIsPhone } from './useMediaQuery';
+
+/** The columns don't fit below this width. */
+const MIN_TABLE_WIDTH = 560;
 
 export interface DataColumn<T> {
   align?: 'right';
@@ -22,7 +26,7 @@ interface DataTableProps<T> {
   listId: string;
   onAdd: () => void;
   onEdit: (item: T) => void;
-  /** One item on a phone, where the table becomes a list. */
+  /** One item when there's no room for columns, as on a phone. The table is a list then. */
   renderCard: (item: T) => React.ReactNode;
   title: string;
 }
@@ -31,6 +35,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const { columns, isMuted, items, listId, onAdd, onEdit, renderCard, title } = props;
   const isPhone = useIsPhone();
   const card = useRef<HTMLElement>(null);
+  const isNarrow = useIsNarrow(card, MIN_TABLE_WIDTH);
+  const isList = isPhone || isNarrow;
   const scroller = useRef<HTMLDivElement>(null);
   const [paging, setPaging] = useState<Paging>({ listId, page: 1, pageSize: PAGE_SIZES[0] });
   const { pageSize } = paging;
@@ -64,7 +70,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         </div>
       )}
       <div className={styles.scroller} ref={scroller}>
-        {isPhone ? (
+        {isList ? (
           pageItems.map((item, i) => (
             <button key={i} className={rowClass(item)} data-row={i} onClick={() => onEdit(item)} type="button">
               {renderCard(item)}
@@ -83,7 +89,18 @@ export function DataTable<T>(props: DataTableProps<T>) {
             </thead>
             <tbody>
               {pageItems.map((item, i) => (
-                <tr key={i} className={rowClass(item)} data-row={i} onClick={() => onEdit(item)}>
+                <tr
+                  key={i}
+                  className={rowClass(item)}
+                  data-row={i}
+                  onClick={() => onEdit(item)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      onEdit(item);
+                    }
+                  }}
+                  tabIndex={0}>
                   {columns.map(({ align, narrow, render, title }) => (
                     <td key={title} className={narrow ? styles.narrow : undefined} style={{ textAlign: align }}>
                       {render(item)}
@@ -103,8 +120,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
         pageSizeOptions={PAGE_SIZES}
         showSizeChanger
         showTotal={(total, [from, to]) => (total ? `${from}–${to} of ${total}` : 'Nothing here yet')}
-        simple={isPhone}
-        size="small"
+        simple={isList}
+        size={isPhone ? 'large' : 'small'}
         total={items.length}
       />
     </section>

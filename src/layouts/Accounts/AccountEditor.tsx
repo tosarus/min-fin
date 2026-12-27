@@ -38,7 +38,10 @@ export const AccountEditor = ({ account: { id, name = '', type }, onClose, onSub
       onRemove={onRemove}>
       <Segmented
         block
-        onChange={(type) => formik.setFieldValue('type', type)}
+        onChange={(type) => {
+          formik.setFieldTouched('type', true, false);
+          formik.setFieldValue('type', type);
+        }}
         options={getPublicAccountTypes().map((type) => ({ label: typeLabel(type), value: type }))}
         style={{ gridColumn: '1 / -1' }}
         value={formik.values.type}

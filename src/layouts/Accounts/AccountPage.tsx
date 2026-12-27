@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useLocation } from 'wouter';
+import { useLeavePage } from '../../common';
 import { Account } from '../../types';
 import { CashFlowList } from '../CashFlows';
 import { Links } from '../listViews';
@@ -14,7 +14,7 @@ interface AccountPageProps {
 
 export const AccountPage = ({ account, onRemove, onSubmit }: AccountPageProps) => {
   const [editable, setEditable] = useState<Partial<Account>>();
-  const [, setLocation] = useLocation();
+  const leavePage = useLeavePage(Links.accounts());
 
   const handleClose = () => {
     setEditable(undefined);
@@ -27,7 +27,7 @@ export const AccountPage = ({ account, onRemove, onSubmit }: AccountPageProps) =
 
   const handleRemove = () => {
     onRemove(account);
-    setLocation(Links.accounts(), { replace: true });
+    leavePage();
   };
 
   return (

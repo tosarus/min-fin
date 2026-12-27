@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button, Modal } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
 import styles from './EditorDialog.module.css';
@@ -18,6 +18,17 @@ interface EditorDialogProps {
 export const EditorDialog = ({ canSubmit, children, title, onClose, onRemove, onSubmit }: EditorDialogProps) => {
   const isPhone = useIsPhone();
   useCloseOnBack(isPhone, onClose);
+
+  // closing returns to the same place, so that a keyboard can go on from there
+  const [opener] = useState(() => document.activeElement);
+  useEffect(
+    () => () => {
+      if (opener instanceof HTMLElement) {
+        opener.focus({ preventScroll: true });
+      }
+    },
+    [opener]
+  );
 
   const save = (
     <Button block={isPhone} disabled={!canSubmit} onClick={onSubmit} type="primary">

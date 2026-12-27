@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatShortDate } from './dateUtils';
+import { formatShortDate, parseMonth } from './dateUtils';
+
+describe('parseMonth', () => {
+  it.each(['2026-10-01', '2026-10-15', '2026-10'])('reads %s', (text) => {
+    expect(parseMonth(text)).toBe('2026-10-01');
+  });
+
+  it.each([undefined, '', 'abc', '2026', '2026-13-01', '2026-00', '2026-10-01x', 'abc1'])('refuses %s', (text) => {
+    expect(parseMonth(text)).toBeUndefined();
+  });
+});
 
 describe('formatShortDate', () => {
   beforeEach(() => {
