@@ -1,44 +1,44 @@
 import React, { useMemo } from 'react';
 import { useSelector } from 'react-redux';
-import { AmountSpan, RoundedLink } from '../../common';
+import { RoundedLink } from '../../common';
 import { Selectors } from '../../store';
 import { Account, AccountType, BudgetAccount } from '../../types';
 import { Links } from '../listViews';
-import { fractionOfMonth, positiveAmount } from '../utils';
+import { fractionOfMonth, negateAmount } from '../utils';
+import { BudgetAmounts } from './BudgetAmounts';
 import styles from './BudgetList.module.css';
 import { BudgetProgress } from './BudgetProgress';
+import { getBudgetProgress } from './progress';
 
 interface BudgetListProps {
   budgets: BudgetAccount[];
   totals: Map<string, string>;
+  type: AccountType;
   month: string;
   onEdit: (budget: BudgetAccount) => void;
 }
 
-export const BudgetList = ({ budgets, totals, month, onEdit }: BudgetListProps) => {
+export const BudgetList = ({ budgets, totals, type, month, onEdit }: BudgetListProps) => {
   const accountMap = useSelector(Selectors.currentAccountMap);
   const sortedBudgets = useMemo(() => sortBudgets(budgets, accountMap), [budgets, accountMap]);
+  const isIncome = type === AccountType.Income;
+  const fraction = fractionOfMonth(month);
 
   return sortedBudgets.map((budget) => {
-    const total = totals.get(budget.account_id) ?? '0';
+    const total = totals.get(budget.account_id) ?? '$0.00';
+    const amount = isIncome ? total : negateAmount(total);
+    const progress = getBudgetProgress(amount, budget.amount, isIncome, fraction);
     return (
       <div key={budget.id} className={styles.budget}>
         <div className={styles.line}>
           <RoundedLink className={styles.name} href={Links.accountsViewMonth(budget.account_id, month)}>
             {getBudgetName(budget, accountMap)}
           </RoundedLink>
-          <button className={styles.amounts} onClick={() => onEdit(budget)} title="Edit budget" type="button">
-            <AmountSpan noColor amount={positiveAmount(total)} />
-            {' of '}
-            <AmountSpan noColor amount={budget.amount} />
+          <button className={styles.edit} onClick={() => onEdit(budget)} title="Edit budget" type="button">
+            <BudgetAmounts amount={amount} budgeted={budget.amount} isBad={progress.status === 'bad'} />
           </button>
         </div>
-        <BudgetProgress
-          current={total}
-          budgeted={budget.amount}
-          income={accountMap.get(budget.account_id)?.type === AccountType.Income}
-          fraction={fractionOfMonth(budget.month)}
-        />
+        <BudgetProgress {...progress} fraction={fraction} />
       </div>
     );
   });

@@ -4,6 +4,7 @@ import { Redirect, Route, Switch, useRoute } from 'wouter';
 import { BackButton, Title, useIsPhone } from '../../common';
 import { Actions, Selectors } from '../../store';
 import { Account, AccountType, getPublicAccountTypes } from '../../types';
+import page from '../Page.module.css';
 import { TransactionList } from '../Transactions';
 import { Links, Routes } from '../listViews';
 import { AccountEditor } from './AccountEditor';
@@ -52,15 +53,16 @@ export const Accounts = () => {
   );
 
   if (isPhone) {
+    const screen = `${page.screen} ${styles.withButton}`;
     return (
       <>
         {editor}
         {/* only hidden, so that it's in the same place after going back */}
-        <div className={styles.screen} hidden={!isList}>
+        <div className={screen} hidden={!isList}>
           <PhoneAccountList accounts={accounts} onAdd={setNewType} />
         </div>
         {!isList && (
-          <div className={styles.screen}>
+          <div className={screen}>
             <Switch>
               {accountRoute}
               <Route path={Routes.Transactions}>
@@ -78,7 +80,7 @@ export const Accounts = () => {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${page.page} ${styles.columns}`}>
       {editor}
       <AccountList accounts={accounts} onAdd={setNewType} />
       <div className={styles.right}>

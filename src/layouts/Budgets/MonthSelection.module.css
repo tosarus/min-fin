@@ -1,0 +1,35 @@
+.months {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--color-bar);
+}
+
+.months > button {
+  flex: none;
+}
+
+.months .range {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: none;
+}
+
+.range :global(.ant-segmented-item-label) {
+  padding: 0 2px;
+}
+
+.range :global(.ant-segmented-item-selected) {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+@container (max-width: 720px) {
+  .range :global(.ant-segmented-item-label) {
+    padding: 0;
+    font-size: 12px;
+  }
+}

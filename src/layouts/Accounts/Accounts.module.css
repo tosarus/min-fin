@@ -1,9 +1,7 @@
 /* on a computer: the list on the left, the account or all transactions on the right */
-.page {
+.columns {
   display: flex;
   gap: 20px;
-  min-height: 0;
-  padding: 4px 20px 0;
 }
 
 .right {
@@ -15,26 +13,14 @@
   overflow-y: auto;
 }
 
-/* on a phone: one screen at a time, which scrolls as a whole */
-.screen {
-  flex: 1 1 auto;
-  min-height: 0;
-  margin-top: -16px;
-  /* the last line can be scrolled above the floating button */
-  padding: 16px 16px 80px;
-  overflow-y: auto;
-}
-
-.screen[hidden] {
-  display: none;
+/* on a phone the last line can be scrolled above the floating button */
+.withButton.withButton {
+  padding-bottom: 80px;
 }
 
 .details {
   flex: none;
   padding: 16px 20px 14px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
 }
 
 .edit.edit {
@@ -48,22 +34,7 @@
 }
 
 .months {
-  display: flex;
-  align-items: center;
   margin-left: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 24px;
-}
-
-.month {
-  gap: 6px;
-  padding: 4px 10px;
-}
-
-.noMonth {
-  color: var(--color-text-secondary);
-  opacity: 0.5;
 }
 
 @media (max-width: 767.98px) {
@@ -77,20 +48,6 @@
   }
 
   .months {
-    justify-content: space-between;
     margin: -8px -10px 4px;
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .month {
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-  }
-
-  .noMonth {
-    display: flex;
-    align-items: center;
   }
 }

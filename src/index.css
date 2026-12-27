@@ -13,6 +13,9 @@
   --color-row-muted: #f8f9fc;
   --color-row-hover: #f3f4fd;
   --color-tag: #eceef4;
+  --color-warning: #f0a020;
+  /* empty part of a budget bar, and the bar with the months */
+  --color-bar: #e6e8f0;
   /* marks a test environment such as PPE */
   --color-environment: #b45309;
 }

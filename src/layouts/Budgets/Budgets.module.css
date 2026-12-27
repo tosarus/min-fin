@@ -1,0 +1,49 @@
+.budgets.budgets {
+  padding-top: 0;
+  overflow-y: auto;
+}
+
+/* stays in place while the budgets scroll */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 0 16px;
+  background: var(--color-page);
+}
+
+.info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.info p {
+  margin: 0;
+}
+
+.info button {
+  flex: none;
+}
+
+/* on a phone */
+.add.add {
+  margin: 0 -10px 0 auto;
+  padding: 0 10px;
+}
+
+.months {
+  margin-bottom: 12px;
+}
+
+.figures {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+}
+
+@media (max-height: 599.98px) {
+  .header {
+    position: static;
+  }
+}

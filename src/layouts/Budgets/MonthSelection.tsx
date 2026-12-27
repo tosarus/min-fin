@@ -1,40 +1,60 @@
-import React, { useMemo, useState } from 'react';
-import KeyboardDoubleArrowLeftIcon from '@mui/icons-material/KeyboardDoubleArrowLeft';
-import KeyboardDoubleArrowRightIcon from '@mui/icons-material/KeyboardDoubleArrowRight';
-import { ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { SxProps } from '@mui/system';
-import { calculateMonthRange, formatShortMonth, getCurrentMonth, getNextMonth, getPreviousMonth } from '../utils';
+import React, { useState } from 'react';
+import { Button, Segmented } from 'antd';
+import { DoubleLeftOutlined, DoubleRightOutlined } from '@ant-design/icons';
+import {
+  calculateMonthRange,
+  formatMonth,
+  formatShortMonth,
+  getCurrentMonth,
+  getNextMonth,
+  getPreviousMonth,
+} from '../utils';
+import styles from './MonthSelection.module.css';
+
+const MONTHS = 12;
 
 interface MonthSelectionProps {
-  count?: number;
-  value?: string;
-  sx?: SxProps;
+  value: string;
   onChange: (value: string) => void;
 }
 
-export const MonthSelection = ({ count = 12, value, onChange, sx }: MonthSelectionProps) => {
-  const [month, setMonth] = useState(getCurrentMonth());
-  const monthRange = useMemo(() => calculateMonthRange(count, month), [count, month]);
+export const MonthSelection = ({ value, onChange }: MonthSelectionProps) => {
+  const [lastMonth, setLastMonth] = useState(getCurrentMonth());
+  const range = calculateMonthRange(MONTHS, lastMonth);
+  // the month can also come from the address, for example of a bookmark
+  const months = range.includes(value) ? range : calculateMonthRange(MONTHS, value);
+  const last = months[months.length - 1];
 
-  const prevMonth = getPreviousMonth(value ?? month);
-  const nextMonth = getNextMonth(value ?? month);
-  const hasNextMonth = !!getNextMonth(month);
+  const prevMonth = getPreviousMonth(value);
+  const nextMonth = getNextMonth(value);
+
+  const handlePrevious = () => {
+    setLastMonth(getPreviousMonth(last));
+    onChange(prevMonth);
+  };
+
+  const handleNext = () => {
+    setLastMonth(getNextMonth(last) || last);
+    onChange(nextMonth);
+  };
 
   return (
-    <ToggleButtonGroup fullWidth exclusive color="primary" value={value} sx={sx} onChange={(e, m) => onChange(m)}>
-      <ToggleButton size="small" value={prevMonth} sx={{ width: 30 }} onClick={() => setMonth(getPreviousMonth(month))}>
-        <KeyboardDoubleArrowLeftIcon />
-      </ToggleButton>
-      {monthRange.map((month, i) => (
-        <ToggleButton size="small" key={i} value={month}>
-          {formatShortMonth(month)}
-        </ToggleButton>
-      ))}
-      {hasNextMonth && (
-        <ToggleButton size="small" value={nextMonth} sx={{ width: 30 }} onClick={() => setMonth(getNextMonth(month))}>
-          <KeyboardDoubleArrowRightIcon />
-        </ToggleButton>
-      )}
-    </ToggleButtonGroup>
+    <div className={styles.months}>
+      <Button aria-label={formatMonth(prevMonth)} icon={<DoubleLeftOutlined />} onClick={handlePrevious} type="text" />
+      <Segmented
+        block
+        className={styles.range}
+        onChange={onChange}
+        options={months.map((month) => ({ label: formatShortMonth(month), value: month }))}
+        value={value}
+      />
+      <Button
+        aria-label={nextMonth ? formatMonth(nextMonth) : 'No later month'}
+        disabled={!nextMonth}
+        icon={<DoubleRightOutlined />}
+        onClick={handleNext}
+        type="text"
+      />
+    </div>
   );
 };

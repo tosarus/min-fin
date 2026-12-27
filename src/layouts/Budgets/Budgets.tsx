@@ -1,22 +1,28 @@
 import React, { useMemo, useState } from 'react';
+import { Button } from 'antd';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useRoute } from 'wouter';
-import { Box } from '@mui/material';
-import { Title } from '../../common';
+import { Title, useIsPhone } from '../../common';
 import { Actions, Selectors } from '../../store';
-import { AccountType, BudgetAccount } from '../../types';
+import { AccountType, BudgetAccount, getBudgetAccountTypes } from '../../types';
+import { MonthLinks } from '../MonthLinks';
+import page from '../Page.module.css';
 import { Links, Routes } from '../listViews';
 import { getCurrentMonth, sameMonthFilter, withinMonthFilter } from '../utils';
 import { BudgetEditor } from './BudgetEditor';
 import { BudgetGroup } from './BudgetGroup';
 import { BudgetPlanningInfo } from './BudgetPlanningInfo';
+import styles from './Budgets.module.css';
 import { MonthSelection } from './MonthSelection';
+
+const getLink = (month: string) => (month === getCurrentMonth() ? Links.budgets() : Links.budgetsForMonth(month));
 
 export const Budgets = () => {
   const budgets = useSelector(Selectors.currentBudgets) ?? [];
   const cashFlows = useSelector(Selectors.currentCashFlows) ?? [];
   const workbook = useSelector(Selectors.activeWorkbook);
   const dispatch = useDispatch();
+  const isPhone = useIsPhone();
   const [editable, setEditable] = useState<Partial<BudgetAccount>>();
   const [, params] = useRoute(Routes.Budgets);
   const [, setLocation] = useLocation();
@@ -61,58 +67,59 @@ export const Budgets = () => {
     }
   };
 
-  const handleMonthChange = (m: string) => {
-    const currentMonth = getCurrentMonth();
-    if ((m ?? currentMonth) === currentMonth) {
-      setLocation(Links.budgets());
-    } else {
-      setLocation(Links.budgetsForMonth(m));
-    }
-  };
+  const editor = editable && (
+    <BudgetEditor
+      budget={editable}
+      planned={monthBudgets}
+      onClose={handleClose}
+      onSubmit={handleSubmit}
+      onRemove={handleRemove}
+    />
+  );
 
-  const leftWidth = '20%';
+  const info = <BudgetPlanningInfo budgets={monthBudgets} month={month} onAdd={handleAdd} />;
 
-  const rightBlock = {
-    pl: `calc(${leftWidth} + 16px)`,
-    pr: '16px',
-  };
+  const groups = getBudgetAccountTypes().map((type) => (
+    <BudgetGroup
+      key={type}
+      budgets={monthBudgets}
+      cashFlows={monthFlows}
+      type={type}
+      month={month}
+      onEdit={handleEdit}
+      onPlan={handlePlan}
+      onCopy={handleCopy}
+    />
+  ));
+
+  if (isPhone) {
+    return (
+      <div className={page.screen}>
+        {editor}
+        <Title>
+          Budgets
+          <Button className={styles.add} onClick={handleAdd} type="link">
+            Add category
+          </Button>
+        </Title>
+        <div className={`${page.card} ${styles.months}`}>
+          <MonthLinks month={month} getLink={getLink} />
+        </div>
+        {info}
+        {groups}
+      </div>
+    );
+  }
 
   return (
-    <Box sx={{ display: 'flex', flexFlow: 'column', overflow: 'hidden', pr: 2 }}>
-      <Title style={{ paddingLeft: rightBlock.pl }}>Budgets</Title>
-      <MonthSelection sx={{ ...rightBlock, mb: 3 }} value={month} onChange={handleMonthChange} />
-      {editable && (
-        <BudgetEditor
-          budget={editable}
-          planned={monthBudgets}
-          onClose={handleClose}
-          onSubmit={handleSubmit}
-          onRemove={handleRemove}
-        />
-      )}
-      <BudgetPlanningInfo sx={{ ...rightBlock, mb: 1 }} budgets={monthBudgets} month={month} onAdd={handleAdd} />
-      <Box sx={{ display: 'flex', flexFlow: 'column', overflow: 'auto' }}>
-        <BudgetGroup
-          budgets={monthBudgets}
-          cashFlows={monthFlows}
-          type={AccountType.Income}
-          month={month}
-          width={leftWidth}
-          onEdit={handleEdit}
-          onPlan={handlePlan}
-          onCopy={handleCopy}
-        />
-        <BudgetGroup
-          budgets={monthBudgets}
-          cashFlows={monthFlows}
-          type={AccountType.Expence}
-          month={month}
-          width={leftWidth}
-          onEdit={handleEdit}
-          onPlan={handlePlan}
-          onCopy={handleCopy}
-        />
-      </Box>
-    </Box>
+    <div className={`${page.page} ${styles.budgets}`}>
+      {editor}
+      <div className={styles.header}>
+        <Title>Budgets</Title>
+        <MonthSelection value={month} onChange={(m) => setLocation(getLink(m))} />
+        {info}
+      </div>
+      {groups}
+    </div>
   );
 };

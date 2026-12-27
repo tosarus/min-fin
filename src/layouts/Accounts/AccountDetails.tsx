@@ -3,11 +3,12 @@ import { Button } from 'antd';
 import { useRoute } from 'wouter';
 import { BackButton, Title, useIsPhone } from '../../common';
 import { Account, getAssetAccountTypes } from '../../types';
+import { MonthLinks } from '../MonthLinks';
+import page from '../Page.module.css';
 import { Links, Routes } from '../listViews';
 import { formatMonth } from '../utils';
 import { AccountAssetDetails } from './AccountAssetDetails';
 import { AccountBudgetDetails } from './AccountBudgetDetails';
-import { AccountMonths } from './AccountMonths';
 import styles from './Accounts.module.css';
 
 interface AccountDetailsProps {
@@ -26,7 +27,11 @@ export const AccountDetails = ({ account, onEdit }: AccountDetailsProps) => {
       Edit
     </Button>
   );
-  const months = month && <AccountMonths accountId={account.id} month={month} />;
+  const months = month && (
+    <div className={styles.months}>
+      <MonthLinks month={month} getLink={(m) => Links.accountsViewMonth(account.id, m)} />
+    </div>
+  );
   const figures = isAsset ? (
     <AccountAssetDetails account={account} />
   ) : (
@@ -41,7 +46,7 @@ export const AccountDetails = ({ account, onEdit }: AccountDetailsProps) => {
           {account.name}
           {edit}
         </Title>
-        <section className={styles.details}>
+        <section className={`${page.card} ${styles.details}`}>
           {months}
           {figures}
         </section>
@@ -50,7 +55,7 @@ export const AccountDetails = ({ account, onEdit }: AccountDetailsProps) => {
   }
 
   return (
-    <section className={styles.details}>
+    <section className={`${page.card} ${styles.details}`}>
       <Title>
         {month ? `${account.name} in ${formatMonth(month)}` : account.name}
         {edit}

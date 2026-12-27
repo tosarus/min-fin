@@ -1,0 +1,28 @@
+.group {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 16px;
+  padding: 12px 20px;
+  font-size: 14px;
+}
+
+.budgets {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* the text starts where the names do */
+.budgets .action {
+  display: block;
+  margin-left: -10px;
+  padding: 0 9px;
+}
+
+@media (max-width: 767.98px) {
+  .group {
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 12px;
+    padding: 12px 16px 6px;
+  }
+}

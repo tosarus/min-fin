@@ -1,8 +1,9 @@
 import React from 'react';
-import { Box, BoxProps, Typography } from '@mui/material';
 import { AmountSpan } from '../../common';
 import { AccountType, BudgetAccount } from '../../types';
-import { calculateSum } from '../utils';
+import { calculateSum, negateAmount } from '../utils';
+import { BudgetAmounts } from './BudgetAmounts';
+import styles from './BudgetSummary.module.css';
 
 interface BudgetSummaryProps {
   type: AccountType;
@@ -11,7 +12,8 @@ interface BudgetSummaryProps {
   budgets: BudgetAccount[];
 }
 
-export const BudgetSummary = ({ type, totals, tagged, budgets, ...props }: BudgetSummaryProps & BoxProps) => {
+export const BudgetSummary = ({ type, totals, tagged, budgets }: BudgetSummaryProps) => {
+  const isIncome = type === AccountType.Income;
   const planned = calculateSum(budgets.map((b) => b.amount));
   const plannedIds = new Set(budgets.map((b) => b.account_id));
   const actual = calculateSum([...totals.entries()].filter((entry) => plannedIds.has(entry[0])).map((entry) => entry[1]));
@@ -19,27 +21,21 @@ export const BudgetSummary = ({ type, totals, tagged, budgets, ...props }: Budge
   const extra = calculateSum(extraTotals.map((entry) => entry[1]));
 
   return (
-    <Box {...props}>
-      <Typography variant="h6" color="primary" sx={{ mb: 1 }}>
-        {type === AccountType.Income ? 'Income' : 'Spending'}
-      </Typography>
-      <Typography sx={{ mb: 1 }}>
-        <AmountSpan noColor amount={actual} />
-        <Typography component="span"> of </Typography>
-        <AmountSpan noColor amount={planned} />
-      </Typography>
+    <div className={styles.summary}>
+      <h2>{isIncome ? 'Income' : 'Spending'}</h2>
+      <div className={styles.total}>
+        <BudgetAmounts amount={isIncome ? actual : negateAmount(actual)} budgeted={planned} />
+      </div>
       {extraTotals.length > 0 && (
-        <Typography sx={{ mb: 1 }}>
-          <Typography component="span">Unplanned: </Typography>
-          <AmountSpan amount={extra} />
-        </Typography>
+        <div className={styles.line}>
+          Unplanned: <AmountSpan amount={extra} />
+        </div>
       )}
-      {Array.from(tagged.entries()).map((entry) => (
-        <Typography key={entry[0]}>
-          <Typography component="span">{entry[0]}: </Typography>
-          <AmountSpan noColor amount={entry[1]} />
-        </Typography>
+      {Array.from(tagged, ([tag, amount]) => (
+        <div key={tag} className={styles.line}>
+          {tag}: <AmountSpan amount={amount} noColor />
+        </div>
       ))}
-    </Box>
+    </div>
   );
 };

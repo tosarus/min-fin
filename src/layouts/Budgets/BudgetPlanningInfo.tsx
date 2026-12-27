@@ -1,47 +1,63 @@
 import React from 'react';
+import { Button } from 'antd';
 import { useSelector } from 'react-redux';
-import { Box, Button, SxProps, Typography } from '@mui/material';
-import { AmountSpan } from '../../common';
+import { PlusOutlined } from '@ant-design/icons';
+import { AmountSpan, Figures, useIsPhone } from '../../common';
 import { Selectors } from '../../store';
 import { AccountType, BudgetAccount } from '../../types';
+import page from '../Page.module.css';
 import { calculateSum, formatMonth, negateAmount } from '../utils';
+import styles from './Budgets.module.css';
 
-interface Props {
+interface BudgetPlanningInfoProps {
   budgets: BudgetAccount[];
   month: string;
-  sx?: SxProps;
   onAdd: () => void;
 }
 
-export const BudgetPlanningInfo = ({ budgets, month, sx, onAdd }: Props) => {
+/** What the plan adds up to: a sentence on a computer, three amounts on a phone. */
+export const BudgetPlanningInfo = ({ budgets, month, onAdd }: BudgetPlanningInfoProps) => {
   const accountMap = useSelector(Selectors.currentAccountMap);
-  const income = calculateSum(
-    budgets.filter((b) => accountMap.get(b.account_id)?.type === AccountType.Income).map((b) => b.amount)
-  );
-  const expence = calculateSum(
-    budgets.filter((b) => accountMap.get(b.account_id)?.type === AccountType.Expence).map((b) => b.amount)
-  );
+  const isPhone = useIsPhone();
 
-  const balance = calculateSum([income, negateAmount(expence)]);
+  const sumOf = (type: AccountType) =>
+    calculateSum(budgets.filter((b) => accountMap.get(b.account_id)?.type === type).map((b) => b.amount));
+  const income = sumOf(AccountType.Income);
+  const spending = negateAmount(sumOf(AccountType.Expence));
+  const balance = calculateSum([income, spending]);
+
+  const nothing = budgets.length === 0 && `Nothing planned in ${formatMonth(month)}`;
+
+  if (isPhone) {
+    return (
+      <div className={`${page.card} ${styles.figures}`}>
+        {nothing || (
+          <Figures
+            equal
+            items={[
+              { label: 'Planned income', amount: income },
+              { label: 'Spending', amount: spending },
+              { label: 'Expected', amount: balance },
+            ]}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
-    <Box sx={{ ...sx, display: 'flex', flexFlow: 'row nowrap', justifyContent: 'space-between' }}>
-      <Typography variant="h6">
-        {budgets.length > 0 ? (
+    <div className={styles.info}>
+      <p>
+        {nothing || (
           <>
-            <span>Planned income </span>
-            <AmountSpan amount={income} />
-            <span> and spending </span>
-            <AmountSpan amount={negateAmount(expence)} />
-            <span> gives expected {balance.includes('-') ? 'losses' : 'profits'} of </span>
-            <AmountSpan amount={balance} />
-            <span> in {formatMonth(month)}</span>
+            Planned income <AmountSpan amount={income} /> and spending <AmountSpan amount={spending} /> gives expected{' '}
+            {balance.includes('-') ? 'losses' : 'profits'} of <AmountSpan amount={balance} /> in {formatMonth(month)}
           </>
-        ) : (
-          `Nothing planned in ${month}`
         )}
-      </Typography>
-      <Button onClick={onAdd}>Add new category</Button>
-    </Box>
+      </p>
+      <Button icon={<PlusOutlined />} onClick={onAdd} type="primary">
+        Add category
+      </Button>
+    </div>
   );
 };

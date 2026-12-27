@@ -44,8 +44,6 @@ export function calculatePending(cashFlows: CashFlow[], account: Account) {
   );
 }
 
-export const positiveValue = (amount: string) => Math.abs(currency(amount).value);
-
 export const positiveAmount = (amount: string | number) => {
   let value = currency(amount);
   if (value.intValue < 0) {

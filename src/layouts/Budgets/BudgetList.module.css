@@ -1,29 +1,51 @@
 .budget {
-  padding: 2px 8px 6px;
-  font-size: 15px;
+  padding: 6px 0 10px;
 }
 
+/*
+ * The left half opens the category, the right half edits the budget.
+ * The texts are in line with the ends of the bar.
+ */
 .line {
   display: flex;
+  align-items: baseline;
+  margin: 0 -10px 4px;
 }
 
-.line .name,
-.amounts {
+.line .name {
   flex: 1 1 50%;
+  min-width: 0;
   margin: 0;
-  padding: 2px 10px;
+  font-size: 15px;
+  font-weight: 500;
 }
 
-.amounts {
+.edit {
+  flex: 1 1 50%;
+  padding: 4px 10px;
   border: 0;
   border-radius: 8px;
   background: none;
-  color: inherit;
   cursor: pointer;
   font: inherit;
   text-align: right;
 }
 
-.amounts:hover {
+.edit:hover {
   background: rgb(31 35 51 / 5%);
+}
+
+@media (max-width: 767.98px) {
+  .budget {
+    padding: 0 0 10px;
+  }
+
+  .line {
+    margin-bottom: 0;
+  }
+
+  .line .name,
+  .edit {
+    min-height: 44px;
+  }
 }

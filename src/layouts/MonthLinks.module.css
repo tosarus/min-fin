@@ -1,0 +1,36 @@
+.months {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.month {
+  gap: 6px;
+  padding: 4px 10px;
+}
+
+.noMonth {
+  color: var(--color-text-secondary);
+  opacity: 0.5;
+}
+
+@media (max-width: 767.98px) {
+  .months {
+    justify-content: space-between;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .month {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .noMonth {
+    display: flex;
+    align-items: center;
+  }
+}

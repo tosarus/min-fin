@@ -5,6 +5,7 @@ import { AmountSpan, RoundedLink, useToggle } from '../../common';
 import { Account, AccountType } from '../../types';
 import { Links } from '../listViews';
 import { sortAccounts } from '../utils';
+import group from './BudgetGroup.module.css';
 import styles from './BudgetSuggestions.module.css';
 
 interface BudgetSuggestionsProps {
@@ -19,8 +20,8 @@ export const BudgetSuggestions = ({ accounts, totals, type, month, onPlan }: Bud
   const [open, toggleOpen] = useToggle(false);
 
   return (
-    <div className={styles.suggestions}>
-      <Button onClick={() => toggleOpen()} type="link">
+    <>
+      <Button aria-expanded={open} className={group.action} onClick={() => toggleOpen()} type="link">
         {open ? 'Hide unplanned' : 'Show unplanned'}
       </Button>
       {open &&
@@ -39,6 +40,6 @@ export const BudgetSuggestions = ({ accounts, totals, type, month, onPlan }: Bud
             />
           </div>
         ))}
-    </div>
+    </>
   );
 };

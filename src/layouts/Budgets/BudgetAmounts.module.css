@@ -1,0 +1,18 @@
+.amounts {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.actual {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.actual.bad {
+  color: var(--color-spending);
+}
+
+.budgeted {
+  font-weight: 500;
+}

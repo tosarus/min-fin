@@ -1,6 +1,6 @@
 # Plan: refresh the UI with antd
 
-Status: PPE runs at `https://min-fin-ppe.onrender.com` and steps 1 to 4 are done, 2026-12-26. Next is step 5. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
+Status: PPE runs at `https://min-fin-ppe.onrender.com` and steps 1 to 5 are done, 2026-12-26. Next is step 6. Color and phone layout are approved, and the app runs on Render, see [plan-hosting-and-auth.md](plan-hosting-and-auth.md).
 
 ## Goal
 
@@ -168,11 +168,11 @@ On a phone, the same component shows the rows as a list. `EditorDialog` is full 
   - A tag that was typed but not confirmed is kept when you leave the field.
 - [x] In `AccountBudgetDetails`, turn the tag totals into a normal list first. The page of a category crashed for a month with tags in Safari older than 18.4.
 
-### 5. Budgets (medium)
+### 5. Budgets (medium, done)
 
-- [ ] Month selector, summary, planning info and suggestions.
-- [ ] Phone: month arrows and the three-figure summary.
-- [ ] Progress bars keep the mark showing how far through the month you are. antd's `Progress` has no such mark, so our own bar stays and gets the new colors.
+- [x] Month selector, summary, planning info and suggestions.
+- [x] Phone: month arrows and the three-figure summary.
+- [x] Progress bars keep the mark showing how far through the month you are. antd's `Progress` has no such mark, so our own bar stays and gets the new colors.
 
 ### 6. Settings (small)
 

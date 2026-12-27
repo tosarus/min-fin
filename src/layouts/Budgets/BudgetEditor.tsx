@@ -44,7 +44,9 @@ export const BudgetEditor = ({ budget, planned, onClose, onSubmit, onRemove }: B
 
   const hasErrors = () => !!Object.values(formik.errors).find((value) => !!value);
   const isTouched = () => !!Object.values(formik.touched).find((value) => !!value);
-  const canSubmit = !hasErrors() && (formik.dirty || isTouched());
+  // an unplanned category comes with the amount, so it can be saved as it is
+  const isSuggested = !budget.id && !!budget.account_id;
+  const canSubmit = !hasErrors() && (isSuggested || formik.dirty || isTouched());
 
   return (
     <EditorDialog
