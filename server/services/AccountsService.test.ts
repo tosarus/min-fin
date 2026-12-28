@@ -3,7 +3,7 @@ import { QueryManager } from '../database/QueryManager';
 import { AccountsService } from './AccountsService';
 
 const { getPool } = vi.hoisted(() => ({ getPool: vi.fn() }));
-vi.mock('../database/db', () => ({ createDb: vi.fn(), isAdmin: () => false, getPool }));
+vi.mock('../database/db', () => ({ createDb: vi.fn(), isFixedAdmin: () => false, getPool }));
 
 describe('removing an account', () => {
   let statements: string[];

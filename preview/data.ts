@@ -155,9 +155,11 @@ export function createData(today: string): PreviewData {
     { id: newId(), name: 'Holiday House' },
   ];
   const workbook_id = workbooks[0].id;
+  const ownerRights = { is_admin: true, is_fixed_admin: true, allowed: true };
+  const noRights = { is_admin: false, is_fixed_admin: false, allowed: false };
   const users: UserInfo[] = [
-    { email: OWNER, name: 'Alex Sample', picture: PICTURE, is_admin: true, allowed: true, active_workbook: workbook_id },
-    { email: NEW_USER, name: 'sam newcomer', picture: '', is_admin: false, allowed: false, active_workbook: '' },
+    { email: OWNER, name: 'Alex Sample', picture: PICTURE, active_workbook: workbook_id, ...ownerRights },
+    { email: NEW_USER, name: 'sam newcomer', picture: '', active_workbook: '', ...noRights },
   ];
 
   const accounts: Account[] = ACCOUNTS.flatMap(([type, names]) =>

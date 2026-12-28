@@ -1,6 +1,6 @@
 import { Service } from 'typedi';
 import { UserInfo } from '@shared/types';
-import { Body, Controller, Get, Put } from '@tosarus/routing-express';
+import { Body, Controller, Delete, Get, Post, Put } from '@tosarus/routing-express';
 import { UsersService } from '../../services';
 import { CheckSession, Email } from '../middleware';
 
@@ -12,6 +12,17 @@ export class UsersController {
   @Get()
   getUsers(@Email() email: string) {
     return this.users_.list(email);
+  }
+
+  @Post()
+  inviteUser(@Email() email: string, @Body() user: Partial<UserInfo>) {
+    return this.users_.invite(email, user);
+  }
+
+  // the email of the user is in the body, because addresses end up in the request log
+  @Delete()
+  removeUser(@Email() email: string, @Body() user: Partial<UserInfo>) {
+    return this.users_.remove(email, user);
   }
 
   @Put()

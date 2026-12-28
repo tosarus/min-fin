@@ -111,8 +111,13 @@ api.get('/public/info', (_, res) => {
   });
 });
 
-// /api/auth/login?user=new shows what somebody sees who isn't approved yet
+// /api/auth/login?user=new shows what somebody sees who isn't approved yet, and ?user=stranger who isn't invited
 api.get('/auth/login', (req, res) => {
+  if (req.query.user === 'stranger') {
+    signedInAs = undefined;
+    res.redirect('/?login=denied');
+    return;
+  }
   signedInAs = req.query.user === 'new' ? NEW_USER : OWNER;
   res.redirect('/');
 });
@@ -135,7 +140,26 @@ api.get('/userinfo', (_, res) => {
 });
 
 api.get('/users', (_, res) => {
-  res.json(getProfile().is_admin ? data.users : [getProfile()]);
+  const profile = getProfile();
+  res.json(profile.is_admin && profile.allowed ? data.users : [profile]);
+});
+
+api.post('/users', (req, res) => {
+  const email = String(req.body.email).trim().toLowerCase();
+  if (data.users.some((user) => user.email === email)) {
+    res.status(400).json({ message: `${email} is already in the list` });
+    return;
+  }
+  const rights = { is_admin: false, is_fixed_admin: false, allowed: true };
+  const user = { email, name: email, picture: '', active_workbook: '', ...rights };
+  data.users.push(user);
+  res.json(user);
+});
+
+api.delete('/users', (req, res) => {
+  const { email } = req.body;
+  data.users = data.users.filter((user) => user.email !== email);
+  res.json({ email });
 });
 
 api.put('/users', (req, res) => {

@@ -1,7 +1,7 @@
 import { Service } from 'typedi';
 import { AccountType, UserInfo, WorldUpdate } from '@shared/types';
 import { AuthUser } from '../auth';
-import { isAdmin } from '../database';
+import { isFixedAdmin } from '../database';
 import { AppError } from '../errors';
 import {
   AccountRepository,
@@ -12,20 +12,34 @@ import {
   WorkbookRepository,
 } from '../repositories';
 import { BaseService } from './BaseService';
+import { InTransaction } from './InTransaction';
+import { WorkbooksService } from './WorkbooksService';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+$/;
+
+/** An admin whose access is switched off has no rights. */
+const isActiveAdmin = (user: UserInfo) => user.allowed && user.is_admin;
 
 @Service()
 export class UsersService extends BaseService {
-  /** Finds or adds the user who signed in. The name can be edited in the app, so only the picture follows Google. */
-  async getOrAdd({ email, name, picture }: AuthUser): Promise<UserInfo> {
+  /**
+   * Finds the user who signed in with Google, or returns null for somebody who isn't invited. Nothing is saved about them.
+   * The name can be edited in the app, so after the first time only the picture follows Google.
+   */
+  async signIn({ email, name, picture }: AuthUser): Promise<UserInfo | null> {
     const repository = this.resolve(UserRepository);
     const user = await repository.findByEmail(email);
     if (!user) {
-      return await repository.create({ email, name, picture });
+      return isFixedAdmin(email) ? await repository.create({ email, name, picture, allowed: true }) : null;
+    }
+    const changes: Partial<UserInfo> = {};
+    if (user.name === user.email && name !== email) {
+      changes.name = name;
     }
     if (picture && picture !== user.picture) {
-      return await repository.update(email, { picture });
+      changes.picture = picture;
     }
-    return user;
+    return Object.keys(changes).length > 0 ? await repository.update(user.email, changes) : user;
   }
 
   async checkAllowed(email: string) {
@@ -36,32 +50,84 @@ export class UsersService extends BaseService {
   }
 
   async list(email: string) {
-    const repository = this.resolve(UserRepository);
-    return isAdmin(email) ? await repository.getAll() : [await repository.findByEmail(email)];
+    const user = await this.getUser(email);
+    return isActiveAdmin(user) ? await this.resolve(UserRepository).getAll() : [user];
   }
 
-  async update(email: string, user: Partial<UserInfo>) {
+  /** Adds a user who has access from the first sign-in. The name is the email until then. */
+  async invite(email: string, invited?: Partial<UserInfo>): Promise<UserInfo> {
+    await this.checkAdmin(email);
+    const newEmail = invited?.email?.trim().toLowerCase() ?? '';
+    if (!EMAIL_RE.test(newEmail)) {
+      throw AppError.badRequest(`"${newEmail}" isn't an email address`);
+    }
     const repository = this.resolve(UserRepository);
-    user.email = user.email ?? email;
+    if (await repository.findByEmail(newEmail)) {
+      throw AppError.badRequest(`${newEmail} is already in the list`);
+    }
+    return await repository.create({ email: newEmail, name: newEmail, allowed: true });
+  }
 
-    if (!isAdmin(email)) {
-      if (user.email !== email) {
-        throw AppError.forbidden('Can`t update info for other user');
-      }
-      delete user.allowed;
+  /** Users change their own name and active workbook. Admins change the name and the rights of others. */
+  async update(email: string, user: Partial<UserInfo>): Promise<WorldUpdate> {
+    const repository = this.resolve(UserRepository);
+    const { name, active_workbook, allowed, is_admin } = user;
+
+    if (user.email && user.email !== email) {
+      await this.checkAdmin(email);
+      const other = await this.getOther(user.email);
+      return { profile: await repository.update(other.email, { name, allowed, is_admin }) };
     }
 
-    if (user.active_workbook) {
-      // throws 404 unless the user owns the workbook
-      await this.resolve(WorkbookRepository).getById(user.email, user.active_workbook);
+    // rights are left out: nobody can give themselves more, or lock themselves out
+    if (!active_workbook) {
+      return { profile: await repository.update((await this.getUser(email)).email, { name }) };
     }
+    // throws 404 unless the user owns the workbook
+    await this.resolve(WorkbookRepository).getById(email, active_workbook);
+    return await this.getWorldUpdate(await repository.update(email, { name, active_workbook }));
+  }
 
-    const needWorldUpdate = !!user.active_workbook;
-    const profile = await repository.update(user.email, user);
-    if (needWorldUpdate) {
-      return await this.getWorldUpdate(profile);
-    } else {
-      return { profile };
+  /** Deletes the user with all their workbooks. */
+  @InTransaction()
+  async remove(email: string, removed?: Partial<UserInfo>) {
+    await this.checkAdmin(email);
+    const user = await this.getOther(removed?.email ?? '');
+    if (user.email === email) {
+      throw AppError.badRequest("You can't remove yourself");
+    }
+    const workbooks = new WorkbooksService(this.getManager());
+    for (const { id } of await workbooks.getAll(user.email)) {
+      await workbooks.remove(user.email, id);
+    }
+    await this.resolve(UserRepository).remove(user.email);
+    return { email: user.email };
+  }
+
+  private async getUser(email: string) {
+    const user = await this.resolve(UserRepository).findByEmail(email);
+    if (!user) {
+      // removed while still signed in
+      throw AppError.unauthorized('Please sign in again');
+    }
+    return user;
+  }
+
+  /** The user whom an admin wants to change. */
+  private async getOther(email: string) {
+    const user = await this.resolve(UserRepository).findByEmail(email);
+    if (!user) {
+      throw AppError.notFound(`There is no user ${email}`);
+    }
+    if (user.is_fixed_admin) {
+      throw AppError.badRequest(`${user.email} is set up on the server and can't be changed here`);
+    }
+    return user;
+  }
+
+  private async checkAdmin(email: string) {
+    if (!isActiveAdmin(await this.getUser(email))) {
+      throw AppError.forbidden('Only an admin can manage users');
     }
   }
 

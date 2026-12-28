@@ -7,14 +7,20 @@ import { applyWorldUpdate } from './actions';
 
 const {
   name,
-  actions: { loadUserListDone },
+  actions: { inviteUserDone, loadUserListDone, removeUserDone },
   reducer: usersReducer,
 } = createSlice({
   name: 'users',
   initialState: [] as UserInfo[],
   reducers: {
+    inviteUserDone(state, { payload: user }: PayloadAction<UserInfo>) {
+      state.push(user);
+    },
     loadUserListDone(state, { payload: userList }: PayloadAction<UserInfo[]>) {
       return userList;
+    },
+    removeUserDone(state, { payload: { email } }: PayloadAction<{ email: string }>) {
+      return state.filter((user) => user.email !== email);
     },
   },
   extraReducers: (builder) => {
@@ -32,8 +38,14 @@ const {
 const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
+    *inviteUser({ payload: email }: PayloadAction<string>) {
+      yield callApi(inviteUserDone, 'Inviting user', () => new UsersClient().invite(email));
+    },
     *loadUserList() {
       yield callApi(loadUserListDone, 'Loading user list', () => new UsersClient().list());
+    },
+    *removeUser({ payload: email }: PayloadAction<string>) {
+      yield callApi(removeUserDone, 'Removing user', () => new UsersClient().remove(email));
     },
     *updateUser({ payload: user }: PayloadAction<Partial<UserInfo>>) {
       yield callApi(applyWorldUpdate, 'Updating user', () => new UsersClient().update(user));

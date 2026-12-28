@@ -10,7 +10,15 @@ export class UsersClient extends BaseClient {
     return this.getJson('/api/users');
   }
 
-  update(user: Partial<UserInfo>): Promise<UserInfo> {
+  invite(email: string): Promise<UserInfo> {
+    return this.postJson('/api/users', { email });
+  }
+
+  update(user: Partial<UserInfo>): Promise<WorldUpdate> {
     return this.putJson('/api/users', user);
+  }
+
+  remove(email: string): Promise<{ email: string }> {
+    return this.delete('/api/users', { email });
   }
 }

@@ -8,7 +8,7 @@ export const NewUserWarning = () => {
   const profile = useSelector(Selectors.profile);
   return (
     <MessageCard title={<span style={{ textTransform: 'capitalize' }}>Welcome, {profile?.name ?? 'new user'}!</span>}>
-      <Typography.Text type="secondary">Please contact site administration for full access.</Typography.Text>
+      <Typography.Text type="secondary">An admin has to approve your access first.</Typography.Text>
     </MessageCard>
   );
 };

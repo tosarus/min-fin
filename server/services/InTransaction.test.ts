@@ -7,7 +7,7 @@ const { getPool } = vi.hoisted(() => ({ getPool: vi.fn() }));
 
 vi.mock('../database/db', () => ({
   createDb: vi.fn(),
-  isAdmin: vi.fn(),
+  isFixedAdmin: vi.fn(),
   getPool,
 }));
 

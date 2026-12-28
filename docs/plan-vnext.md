@@ -33,12 +33,8 @@ See how balances, spending and budgets change over time, with charts.
 - Clicking a figure or a bar shows its transactions, together with the transaction search.
 - No server or database changes: all the data is already loaded in the browser. Charts need a new package, which makes the download larger, so load it only on this page.
 
-## User access
+## User access (in progress)
 
-Only invited people can sign in. Today anyone with a Google account can, and each one is saved as a user who waits for approval. That list can grow without limit, and the admin isn't notified.
-
-- The admin adds an email in Settings, and that person has access from the first sign-in. The invitation itself is sent outside the app.
-- Everyone else is turned away with a clear message, and nothing about them is saved.
-- Remove users together with their data. Today access can only be switched off.
-- No database changes for this: an invitation is a user who is already allowed but hasn't signed in yet.
-- Later, maybe: manage admins in Settings instead of `ADMIN_INIT_LIST`, and share a workbook with another user.
+- [x] Only invited people can sign in. Admins invite by email, make others admins, switch off access, and remove users with their workbooks, all in Settings.
+- [ ] Shared workbooks. The owner shares a workbook by email, and the other person can change everything in it, but not rename, remove or share it.
+- [ ] Sharing with somebody new adds them to the user list without access, until an admin approves them in Settings.

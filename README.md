@@ -21,7 +21,7 @@ GitHub runs lint, tests and the build on every push, see `.github/workflows/chec
 
 `yarn dev` opens the app at `http://localhost:3000` with made-up data, without a database, `.env` or Google. Changes are lost when it stops. Import doesn't work there.
 
-To see what a new user sees, open `/api/auth/login?user=new`.
+To see what others see, open `/api/auth/login?user=new` for a user without access, or `?user=stranger` for somebody who isn't invited.
 
 ### Deployment
 
@@ -32,7 +32,6 @@ Settings of the web service in Render, besides those under Authentication:
 - Build command `yarn install --frozen-lockfile && yarn build`, start command `node dist/server`.
 - Health check path `/`. Don't use an `/api` address, because Render's frequent checks would reach the request limit.
 - `DATABASE_URL`: the internal address of the database.
-- `ADMIN_INIT_LIST`: emails of the admins, separated by `;`.
 - `TRUST_PROXY`: `2`, the number of proxies in front of the app. The request limit needs it to tell visitors apart.
 - Leave out `NODE_ENV`. Render sets it when the app runs. If it's also set during the build, the build tools aren't installed.
 
@@ -61,9 +60,10 @@ Sign-in with [Google][4]. The session is a signed cookie that lasts 30 days. Set
 
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the OAuth client in Google Cloud. Its redirect addresses must include `http://localhost:3000/api/auth/callback`.
 - `SESSION_SECRET`: random text of at least 32 characters, e.g. from `openssl rand -base64 32`. Changing it signs everyone out.
+- `ADMIN_INIT_LIST`: emails of the admins who always have access, separated by `;`. Without it, nobody can sign in to an empty database. Add other admins in Settings.
 - `APP_URL`: the address of the app. Leave it unset locally, where it defaults to `http://localhost:3000`, and on Render, unless the app has its own domain there.
 
-New users can sign in, but see no data until an admin allows them in Settings.
+Only invited people can sign in. An admin adds their Google address in Settings, and tells them, because the app sends no email. Admins can also make others admins, switch off somebody's access, and remove users with all their workbooks. The admins in `ADMIN_INIT_LIST` can't be changed in the app, so that nobody gets locked out.
 
 ### Version
 

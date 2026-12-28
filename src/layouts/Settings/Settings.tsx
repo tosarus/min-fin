@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
+import { Button } from 'antd';
 import { useSelector } from 'react-redux';
+import { PlusOutlined } from '@ant-design/icons';
 import { Footer, Title, useDispatchedRender, useIsPhone } from '../../common';
 import { Actions, Selectors } from '../../store';
 import page from '../Page.module.css';
@@ -15,16 +17,25 @@ export const Settings = () => {
   const profile = useSelector(Selectors.profile);
   const renderUserList = useDispatchedRender(Selectors.userList, Actions.loadUserList, (list) => list.length == 0);
   const isPhone = useIsPhone();
-  const isAdmin = profile?.is_admin ?? false;
   const fullContent = profile?.allowed ?? false;
+  // an admin whose access is switched off has no rights
+  const isAdmin = fullContent && !!profile?.is_admin;
+  const [inviting, setInviting] = useState(false);
+  const closeInvitation = useCallback(() => setInviting(false), []);
+
+  const invite = isAdmin && (
+    <Button icon={<PlusOutlined />} onClick={() => setInviting(true)}>
+      Invite
+    </Button>
+  );
 
   return (
     <div className={isPhone ? page.screen : `${page.page} ${styles.scroll}`}>
       <div className={styles.settings}>
         <Title>Settings</Title>
-        <Section title={isAdmin ? 'Users' : 'Your info'}>
+        <Section action={invite} title={isAdmin ? 'Users' : 'Your info'}>
           {renderUserList((userList) => (
-            <UserList userList={userList} />
+            <UserList inviting={inviting} onInviteEnd={closeInvitation} userList={userList} />
           ))}
         </Section>
         {fullContent && (

@@ -14,6 +14,8 @@ export interface UserInfo {
   name: string;
   picture: string;
   is_admin: boolean;
+  /** An admin from the server's settings. Can't be changed or removed in the app, so that somebody always has access. */
+  is_fixed_admin: boolean;
   allowed: boolean;
   active_workbook: string;
 }

@@ -5,7 +5,7 @@ import { AccountRepository, CashFlowRepository, TransactionRepository } from '..
 import { TransactionsService } from './TransactionsService';
 
 const { getPool } = vi.hoisted(() => ({ getPool: vi.fn() }));
-vi.mock('../database/db', () => ({ createDb: vi.fn(), isAdmin: () => false, getPool }));
+vi.mock('../database/db', () => ({ createDb: vi.fn(), isFixedAdmin: () => false, getPool }));
 
 const WB = 'wb';
 const account = (id: string, type: AccountType, balance = '$0.00'): Account => ({

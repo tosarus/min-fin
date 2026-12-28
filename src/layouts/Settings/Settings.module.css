@@ -34,10 +34,10 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* users: four columns, on a phone two lines with the switch on the right */
+/* users: five columns, on a phone two lines with the switches on the right */
 .user {
   display: grid;
-  grid-template-columns: 3fr 4fr 1fr 60px;
+  grid-template-columns: 3fr 4fr 60px 60px 72px;
   align-items: center;
   gap: 0 16px;
   min-height: 48px;
@@ -56,9 +56,30 @@
   overflow-wrap: anywhere;
 }
 
-.adminNote,
-.allowed span {
+.admin > span,
+.allowed > span {
   display: none;
+}
+
+/* the word ends where the card's button does */
+.removeUser {
+  justify-self: end;
+  margin-right: -15px;
+}
+
+.invitation {
+  padding: 8px 0;
+}
+
+.invitationField {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.invitationField input {
+  flex: 1 1 240px;
 }
 
 /* workbooks */
@@ -124,13 +145,13 @@
 
   .user {
     grid-template:
-      'name allowed' auto
-      'email allowed' auto / 1fr auto;
+      'name admin' auto
+      'email allowed' auto
+      '. remove' auto / 1fr auto;
     padding: 4px 0 10px;
   }
 
-  .user.columns,
-  .admin {
+  .user.columns {
     display: none;
   }
 
@@ -144,19 +165,32 @@
     font-size: 13px;
   }
 
+  .admin {
+    grid-area: admin;
+  }
+
+  .allowed {
+    grid-area: allowed;
+  }
+
+  .admin,
   .allowed {
     display: flex;
-    grid-area: allowed;
     align-items: center;
+    justify-content: flex-end;
     gap: 8px;
     min-height: 44px;
     color: var(--color-text-secondary);
     font-size: 13px;
   }
 
-  .adminNote,
-  .allowed span {
+  .admin > span,
+  .allowed > span {
     display: inline;
+  }
+
+  .removeUser {
+    grid-area: remove;
   }
 
   .columns + .user {

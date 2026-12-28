@@ -14,7 +14,7 @@ import { UsersService } from './UsersService';
 import { WorkbooksService } from './WorkbooksService';
 
 const { getPool } = vi.hoisted(() => ({ getPool: vi.fn() }));
-vi.mock('../database/db', () => ({ createDb: vi.fn(), isAdmin: () => false, getPool }));
+vi.mock('../database/db', () => ({ createDb: vi.fn(), isFixedAdmin: () => false, getPool }));
 
 const EMAIL = 'me@test';
 const FOREIGN = 'foreign-wb';

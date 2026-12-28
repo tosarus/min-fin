@@ -12,13 +12,17 @@ import {
   writeLogin,
   writeSession,
 } from '../../auth';
+import { UsersService } from '../../services';
 import { AUTH_CONFIG } from '../injectTokens';
 
 // The browser opens login and callback as pages, so they always end in a redirect
 @Controller('/auth')
 @Service()
 export class AuthController {
-  constructor(@Inject(AUTH_CONFIG) private config_: AuthConfig) {}
+  constructor(
+    @Inject(AUTH_CONFIG) private config_: AuthConfig,
+    private users_: UsersService
+  ) {}
 
   @Get('/login')
   login(@Res() res: Response) {
@@ -45,7 +49,14 @@ export class AuthController {
       if (typeof code !== 'string') {
         throw new Error(`Google sent no code: ${error}`);
       }
-      writeSession(this.config_, res, await fetchGoogleUser(this.config_, login, code));
+      const signedIn = await fetchGoogleUser(this.config_, login, code);
+      const user = await this.users_.signIn(signedIn);
+      if (!user) {
+        res.redirect('/?login=denied');
+        return res;
+      }
+      // the saved email is the key of the user's data, Google may write it differently
+      writeSession(this.config_, res, { ...signedIn, email: user.email });
       res.redirect('/');
     } catch (err) {
       console.error('Sign-in failed:', err);

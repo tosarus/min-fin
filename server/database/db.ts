@@ -11,7 +11,7 @@ interface DbInfo {
 }
 
 export async function createDb(config: Configuration): Promise<string> {
-  _admins = config.admins;
+  _admins = config.admins.map((email) => email.trim().toLowerCase());
   const dbConfig = {
     connectionString: config.pg.database,
     ssl: config.pg.ssl ? { rejectUnauthorized: false } : undefined,
@@ -46,6 +46,7 @@ export function getPool() {
   return _pool;
 }
 
-export function isAdmin(email: string) {
-  return _admins.includes(email);
+/** Tells if the user is an admin by the server's settings, see ADMIN_INIT_LIST. Other admins are marked in the database. */
+export function isFixedAdmin(email: string) {
+  return _admins.includes(email.toLowerCase());
 }

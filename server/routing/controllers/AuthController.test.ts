@@ -33,12 +33,14 @@ class Browser {
 }
 
 describe('AuthController', () => {
-  const controller = new AuthController(config);
+  const signIn = vi.fn();
+  const controller = new AuthController(config, { signIn } as any);
   let browser: Browser;
   let google: URLSearchParams;
 
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    signIn.mockReset().mockImplementation(async (user) => user);
     browser = new Browser();
     controller.login(browser.response());
     google = new URL(browser.location).searchParams;
@@ -65,6 +67,26 @@ describe('AuthController', () => {
 
     controller.logout(browser.response());
     expect(browser.cookies).toEqual({});
+  });
+
+  it('refuses somebody who is not invited', async () => {
+    signIn.mockResolvedValue(null);
+    await callback({ code: 'code', state: google.get('state') });
+    expect(browser.location).toBe('/?login=denied');
+    expect(session()).toBeUndefined();
+  });
+
+  it('uses the saved email, not the one from Google', async () => {
+    signIn.mockResolvedValue({ email: 'saved@test' });
+    await callback({ code: 'code', state: google.get('state') });
+    expect(session()).toMatchObject({ email: 'saved@test', name: 'Me' });
+  });
+
+  it('reports a failure to look up the user', async () => {
+    signIn.mockRejectedValue(new Error('no database'));
+    await callback({ code: 'code', state: google.get('state') });
+    expect(browser.location).toBe('/?login=failed');
+    expect(session()).toBeUndefined();
   });
 
   it('keeps scripts and other sites away from the cookies', async () => {

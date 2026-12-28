@@ -34,7 +34,7 @@ describe('createApp', () => {
     const users = { checkAllowed: () => Promise.reject(AppError.forbidden('not approved')) };
     Container.set(CheckSession, new CheckSession(config.auth));
     Container.set(RequireAllowed, new RequireAllowed(users as any));
-    Container.set(AuthController, new AuthController(config.auth));
+    Container.set(AuthController, new AuthController(config.auth, users as any));
 
     writeSession(config.auth, { cookie: (name: string, value: string) => (cookie = `${name}=${value}`) } as any, {
       email: 'me@test',

@@ -6,7 +6,7 @@ import { AccountRepository, CashFlowRepository, TransactionRepository, WorkbookR
 import { StorageService } from './StorageService';
 
 const { getPool } = vi.hoisted(() => ({ getPool: vi.fn() }));
-vi.mock('../database/db', () => ({ createDb: vi.fn(), isAdmin: () => false, getPool }));
+vi.mock('../database/db', () => ({ createDb: vi.fn(), isFixedAdmin: () => false, getPool }));
 
 const WB = 'wb';
 const { Banking, Credit, Expense, Income, Opening, Removed } = AccountType;
