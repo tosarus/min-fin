@@ -1,6 +1,7 @@
 import { combineReducers } from 'redux';
 import { all, fork } from 'redux-saga/effects';
 import accounts from './accounts';
+import { loadWorld } from './actions';
 import ajax from './ajaxState';
 import budgets from './budgets';
 import downloads from './downloads';
@@ -22,13 +23,16 @@ export const Actions = intersect(
     .reduce((r, t) => ({ ...r, ...t }))
 );
 
-export const reducer = combineReducers(
+const sliceReducer = combineReducers(
   intersect(
     Object.values(slices)
       .map(({ reducer }) => reducer)
       .reduce((r, t) => ({ ...r, ...t }))
   )
 );
+
+export const reducer: typeof sliceReducer = (state, action) =>
+  sliceReducer(state && loadWorld.match(action) ? { ...state, ...action.payload } : state, action);
 
 export const Selectors = intersect(
   Object.values(slices)

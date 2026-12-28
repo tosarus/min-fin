@@ -70,7 +70,7 @@ returning *`,
       values: [workbookId, id, name, type, balance && strToCents(balance)],
     });
     if (rows.length === 0) {
-      throw AppError.notFound(`account ${id} not found for workbook ${workbookId}`);
+      throw AppError.notFound('This account was removed. Please reload the page');
     }
     return convertAccount(rows[0]);
   }

@@ -1,12 +1,20 @@
 import dayjs from 'dayjs';
 import { centsToStr } from '@shared/calcs';
-import { Account, AccountType, BudgetAccount, Transaction, TransactionType, UserInfo, Workbook } from '@shared/types';
+import { Account, AccountType, BudgetAccount, Transaction, TransactionType, UserInfo } from '@shared/types';
 
 // Everything here is made up. It's the same on every start, apart from the dates, which end today.
 
+export interface PreviewWorkbook {
+  id: string;
+  name: string;
+  /** Emails of the owner and of the people it's shared with. */
+  owner: string;
+  sharedWith: string[];
+}
+
 export interface PreviewData {
   users: UserInfo[];
-  workbooks: Workbook[];
+  workbooks: PreviewWorkbook[];
   accounts: Account[];
   budgets: BudgetAccount[];
   transactions: Transaction[];
@@ -17,6 +25,7 @@ export const OWNER = 'alex@example.com';
 const PICTURE = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path fill="#9fc6e8" d="M0 0h96v96H0z"/><circle cx="48" cy="38" r="18" fill="#f3cfa9"/><path fill="#2f5d7c" d="M12 96a36 34 0 0 1 72 0z"/></svg>'
 )}`;
+export const OTHER_USER = 'kim@example.com';
 export const NEW_USER = 'sam@example.com';
 
 const MONTHS = 14;
@@ -150,29 +159,34 @@ export function createData(today: string): PreviewData {
   let lastId = 0;
   const newId = () => `00000000-0000-4000-8000-${String(++lastId).padStart(12, '0')}`;
 
-  const workbooks: Workbook[] = [
-    { id: newId(), name: WORKBOOK },
-    { id: newId(), name: 'Holiday House' },
+  const workbooks: PreviewWorkbook[] = [
+    { id: newId(), name: WORKBOOK, owner: OWNER, sharedWith: [OTHER_USER] },
+    { id: newId(), name: 'Holiday House', owner: OWNER, sharedWith: [] },
+    { id: newId(), name: 'Family Trip', owner: OTHER_USER, sharedWith: [OWNER, NEW_USER] },
   ];
   const workbook_id = workbooks[0].id;
   const ownerRights = { is_admin: true, is_fixed_admin: true, allowed: true };
-  const noRights = { is_admin: false, is_fixed_admin: false, allowed: false };
+  const userRights = { is_admin: false, is_fixed_admin: false, allowed: true };
+  const request = { ...userRights, allowed: false, requested_by: OTHER_USER };
   const users: UserInfo[] = [
     { email: OWNER, name: 'Alex Sample', picture: PICTURE, active_workbook: workbook_id, ...ownerRights },
-    { email: NEW_USER, name: 'sam newcomer', picture: '', active_workbook: '', ...noRights },
+    { email: OTHER_USER, name: 'Kim Sample', picture: '', active_workbook: workbooks[2].id, ...userRights },
+    { email: NEW_USER, name: 'sam newcomer', picture: '', active_workbook: '', ...request },
   ];
 
   const accounts: Account[] = ACCOUNTS.flatMap(([type, names]) =>
     names.map((name) => ({ id: newId(), workbook_id, name, type, balance: centsToStr(0) }))
   );
-  // an empty workbook, to see how the pages look without data
-  accounts.push({
-    id: newId(),
-    workbook_id: workbooks[1].id,
-    name: 'Starting Balances (hidden)',
-    type: AccountType.Opening,
-    balance: centsToStr(0),
-  });
+  // empty workbooks, to see how the pages look without data
+  workbooks.slice(1).forEach((workbook) =>
+    accounts.push({
+      id: newId(),
+      workbook_id: workbook.id,
+      name: 'Starting Balances (hidden)',
+      type: AccountType.Opening,
+      balance: centsToStr(0),
+    })
+  );
   const idOf = (name: string) => accounts.find((acc) => acc.workbook_id === workbook_id && acc.name === name)!.id;
 
   const transactions: Transaction[] = [];

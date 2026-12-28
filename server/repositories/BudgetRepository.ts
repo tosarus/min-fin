@@ -1,5 +1,6 @@
 import { centsToStr, sanitizeDate, strToCents } from '@shared/calcs';
 import { AccountType, BudgetAccount } from '@shared/types';
+import { AppError } from '../errors';
 import { AbstractRepository } from './AbstractRepository';
 
 type DbBudget = {
@@ -38,6 +39,14 @@ where ba.workbook_id = $1 and ba.month = $2 and a.type = $3`,
     return rows.map(convertBudget);
   }
 
+  async findByAccount(workbookId: string, accountId: string, month: string): Promise<BudgetAccount | null> {
+    const { rows } = await this.qm().query<DbBudget>({
+      text: 'select * from budget_accounts where workbook_id = $1 and account_id = $2 and month = $3 order by id limit 1',
+      values: [workbookId, accountId, month],
+    });
+    return rows.length > 0 ? convertBudget(rows[0]) : null;
+  }
+
   async create(workbookId: string, budget: Partial<BudgetAccount>): Promise<BudgetAccount> {
     const { account_id, amount = '0', month } = budget;
     const { rows } = await this.qm().query<DbBudget>({
@@ -55,6 +64,9 @@ where ba.workbook_id = $1 and ba.month = $2 and a.type = $3`,
       text: 'update budget_accounts set amount_cent = $3 where workbook_id = $1 and id = $2 returning *',
       values: [workbookId, id, amount && strToCents(amount)],
     });
+    if (rows.length === 0) {
+      throw AppError.notFound('This budget was removed. Please reload the page');
+    }
     return convertBudget(rows[0]);
   }
 

@@ -1,0 +1,6 @@
+/* the gear looks like the other icons, not like the text of a badge */
+span.badge {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}

@@ -12,14 +12,21 @@ export class AccountsService extends BaseService {
     return await this.resolve(AccountRepository).getForWorkbook(workbookId);
   }
 
+  @InTransaction()
   async save(workbookId: string, account: Partial<Account>) {
     this.validate(account);
-
-    if (account.id) {
-      return await this.resolve(AccountRepository).update(workbookId, account);
-    } else {
-      return await this.resolve(AccountRepository).create(workbookId, account);
+    const accountRepo = this.resolve(AccountRepository);
+    if (!account.id) {
+      return await accountRepo.create(workbookId, account);
     }
+
+    // saving also sets the type, which would bring back an account that somebody else has just removed
+    await this.resolve(WorkbookRepository).lock(workbookId);
+    const [saved] = await accountRepo.getByIds(workbookId, [account.id]);
+    if (!saved || saved.type === AccountType.Removed) {
+      throw AppError.notFound('This account was removed. Please reload the page');
+    }
+    return await accountRepo.update(workbookId, account);
   }
 
   private validate(account: Partial<Account>) {

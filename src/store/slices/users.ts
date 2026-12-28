@@ -1,13 +1,15 @@
+import { Action } from 'redux';
+import { call, race, take } from 'redux-saga/effects';
 import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { UserInfo, WorldUpdate } from '../../types';
 import { UsersClient } from '../clients';
 import { callApi } from '../sagaCallers';
-import { applyWorldUpdate } from './actions';
+import { applyWorldUpdate, loadWorld } from './actions';
 
 const {
   name,
-  actions: { inviteUserDone, loadUserListDone, removeUserDone },
+  actions: { inviteUserDone, loadUserListDone },
   reducer: usersReducer,
 } = createSlice({
   name: 'users',
@@ -19,12 +21,12 @@ const {
     loadUserListDone(state, { payload: userList }: PayloadAction<UserInfo[]>) {
       return userList;
     },
-    removeUserDone(state, { payload: { email } }: PayloadAction<{ email: string }>) {
-      return state.filter((user) => user.email !== email);
-    },
   },
   extraReducers: (builder) => {
-    builder.addCase(applyWorldUpdate.type, (state, { payload: { profile } }: PayloadAction<WorldUpdate>) => {
+    builder.addCase(applyWorldUpdate.type, (state, { payload: { profile, userList } }: PayloadAction<WorldUpdate>) => {
+      if (userList) {
+        return userList;
+      }
       if (profile) {
         const index = state.findIndex((u) => u.email === profile.email);
         if (index > -1) {
@@ -35,6 +37,14 @@ const {
   },
 });
 
+const isSaved = ({ type }: Action) => type === applyWorldUpdate.type || type.endsWith('Done');
+
+/** Loads everything, unless something is saved meanwhile. The answer may be older than that and would hide it. */
+function* fetchWorld() {
+  const { world } = yield race({ world: call(() => new UsersClient().authenticate()), saved: take(isSaved) });
+  return world;
+}
+
 const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
@@ -44,11 +54,17 @@ const { saga, actions } = createSliceSaga({
     *loadUserList() {
       yield callApi(loadUserListDone, 'Loading user list', () => new UsersClient().list());
     },
+    *reloadWorld() {
+      yield callApi(loadWorld, 'Refreshing shared workbook', fetchWorld);
+    },
     *removeUser({ payload: email }: PayloadAction<string>) {
-      yield callApi(removeUserDone, 'Removing user', () => new UsersClient().remove(email));
+      yield callApi(loadWorld, 'Removing user', () => new UsersClient().remove(email));
     },
     *updateUser({ payload: user }: PayloadAction<Partial<UserInfo>>) {
-      yield callApi(applyWorldUpdate, 'Updating user', () => new UsersClient().update(user));
+      // another workbook comes with all its data
+      yield callApi(user.active_workbook ? loadWorld : applyWorldUpdate, 'Updating user', () =>
+        new UsersClient().update(user)
+      );
     },
   },
   sagaType: SagaType.TakeLatest,

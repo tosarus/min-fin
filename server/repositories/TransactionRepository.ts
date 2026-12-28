@@ -44,7 +44,7 @@ export class TransactionRepository extends AbstractRepository {
       values: [workbookId, id],
     });
     if (rows.length === 0) {
-      throw AppError.notFound(`transaction ${id} not found for workbook ${workbookId}`);
+      throw AppError.notFound('This transaction was removed. Please reload the page');
     }
     return convertTransaction(rows[0]);
   }

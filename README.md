@@ -21,7 +21,7 @@ GitHub runs lint, tests and the build on every push, see `.github/workflows/chec
 
 `yarn dev` opens the app at `http://localhost:3000` with made-up data, without a database, `.env` or Google. Changes are lost when it stops. Import doesn't work there.
 
-To see what others see, open `/api/auth/login?user=new` for a user without access, or `?user=stranger` for somebody who isn't invited.
+To see what others see, open `/api/auth/login?user=new` for a user without access, `?user=stranger` for somebody who isn't invited, or `?user=other` for somebody with whom a workbook is shared.
 
 ### Deployment
 
@@ -65,6 +65,8 @@ Sign-in with [Google][4]. The session is a signed cookie that lasts 30 days. Set
 
 Only invited people can sign in. An admin adds their Google address in Settings, and tells them, because the app sends no email. Admins can also make others admins, switch off somebody's access, and remove users with all their workbooks. The admins in `ADMIN_INIT_LIST` can't be changed in the app, so that nobody gets locked out.
 
+The owner of a workbook can share it in Settings. The others can change everything in it, but only the owner can rename, remove or share it. Sharing it with somebody new adds them to the user list, where an admin has to approve them first.
+
 ### Version
 
 The footer shows the version from `package.json` and the commit, which links to GitHub, and on PPE also the branch. Raise the version in `package.json` before merging a larger change to `master`.
@@ -84,6 +86,7 @@ To fill or refresh it with a copy of production, run this in a codespace:
 ### Known limitations
 
 - **Export and import.** The file holds the accounts and transactions of the active workbook, but no budgets, so it doesn't replace a database backup. Import needs an empty workbook and a file of at most 5 MB. Files from versions before 0.3.0 can't be imported.
+- **Shared workbooks.** Changes that others make show up after a reload, or when you return to the app after more than a minute. If two people change the same thing, the last one wins.
 - **Request limit.** The API allows 100 requests per 15 minutes from one address, see `rateLimit` in `server/config.ts`.
 
 ### Credits

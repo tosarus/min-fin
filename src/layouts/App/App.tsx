@@ -8,6 +8,7 @@ import { Header } from './Header';
 import { Navigation } from './Navigation';
 import { RoutedContent } from './RoutedContent';
 import { Tabs } from './Tabs';
+import { useRefreshOnReturn } from './useRefreshOnReturn';
 
 export const App = () => {
   const { isAuthenticated, isReady } = useAuth();
@@ -16,6 +17,7 @@ export const App = () => {
   const isWide = useIsWide();
   const [expanded, toggleExpanded] = useToggle(isWide);
 
+  useRefreshOnReturn();
   useEffect(() => toggleExpanded(isWide), [isWide, toggleExpanded]);
 
   return (

@@ -127,8 +127,10 @@ describe('UsersService', () => {
     });
 
     it('never opens the workbook of another user', async () => {
+      vi.spyOn(WorkbookRepository.prototype, 'getAll').mockResolvedValue([]);
       const world = await service().update('admin@test', { email: 'user@test', active_workbook: 'their-wb' });
-      expect(Object.keys(world)).toEqual(['profile']);
+      expect(world).toEqual({ profile: find('user@test'), workbooks: [] });
+      expect(WorkbookRepository.prototype.getAll).toHaveBeenCalledWith('admin@test');
       expect(UserRepository.prototype.update).toHaveBeenCalledWith('user@test', {});
     });
   });
@@ -141,17 +143,21 @@ describe('UsersService', () => {
   });
 
   describe('remove', () => {
-    it('deletes the user after their workbooks', async () => {
+    it('deletes the user after their own workbooks, and keeps those shared with them', async () => {
       const log: string[] = [];
+      const workbook = { name: '', owner: 'user@test', owner_name: '', users: [] };
       vi.spyOn(WorkbookRepository.prototype, 'getAll').mockResolvedValue([
-        { id: 'wb-1', name: '' },
-        { id: 'wb-2', name: '' },
+        { ...workbook, id: 'wb-1' },
+        { ...workbook, id: 'wb-2' },
+        { ...workbook, id: 'shared', owner: 'admin@test' },
       ]);
       vi.spyOn(WorkbooksService.prototype, 'remove').mockImplementation(async (email, id) => {
         log.push(`${email} ${id}`);
-        return { id };
+        return {};
       });
-      expect(await service().remove('admin@test', { email: 'user@test' })).toEqual({ email: 'user@test' });
+      const getWorld = vi.spyOn(UsersService.prototype, 'getWorldUpdate').mockResolvedValue({});
+      await service().remove('admin@test', { email: 'user@test' });
+      expect(getWorld).toHaveBeenCalledWith(find('admin@test'));
       expect(log).toEqual(['user@test wb-1', 'user@test wb-2']);
       expect(find('user@test')).toBeUndefined();
     });

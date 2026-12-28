@@ -9,9 +9,10 @@ import {
   CashFlow,
   getAssetAccountTypes,
   Transaction,
+  Workbook,
   WorldUpdate,
 } from '@shared/types';
-import { createData, NEW_USER, OWNER } from './data';
+import { createData, NEW_USER, OTHER_USER, OWNER, PreviewWorkbook } from './data';
 
 // Answers the app's requests with made-up data, to work on the pages without a database or Google.
 // It never opens the real database or reads .env. Changes are kept in memory until it stops.
@@ -74,10 +75,45 @@ const calculate = (workbookId: string) => {
   return { accounts, cashFlows };
 };
 
+const findUser = (email: string) => data.users.find((user) => user.email === email);
+
+/** The workbook as the signed-in user sees it. */
+const toWorkbook = ({ id, name, owner, sharedWith }: PreviewWorkbook): Workbook => ({
+  id,
+  name,
+  owner,
+  owner_name: findUser(owner)!.name,
+  users: owner === signedInAs ? sharedWith.map((email) => findUser(email)!) : [],
+});
+
+const listWorkbooks = () =>
+  data.workbooks.filter(({ owner, sharedWith }) => [owner, ...sharedWith].includes(signedInAs!)).map(toWorkbook);
+
+const addWorkbook = (name: string) => {
+  const workbook = saveTo(data.workbooks, { name, owner: signedInAs, sharedWith: [] });
+  const opening = { name: 'Starting Balances (hidden)', type: AccountType.Opening, balance: '$0.00' };
+  saveTo<Account>(data.accounts, { workbook_id: workbook.id, ...opening });
+  return workbook;
+};
+
+const listUsers = () => {
+  const profile = getProfile();
+  return profile.is_admin && profile.allowed ? data.users : undefined;
+};
+
+/** Removes new users who aren't allowed yet, and with whom nothing is shared any more. */
+const removeUnusedRequests = () => {
+  const isUsed = (email: string) => data.workbooks.some(({ sharedWith }) => sharedWith.includes(email));
+  data.users = data.users.filter(({ allowed, email, requested_by }) => allowed || !requested_by || isUsed(email));
+};
+
 const getWorld = (): WorldUpdate => {
   const profile = getProfile();
   if (!profile.allowed) {
     return { profile };
+  }
+  if (!listWorkbooks().some((workbook) => workbook.id === profile.active_workbook)) {
+    profile.active_workbook = (listWorkbooks()[0] ?? addWorkbook('Default')).id;
   }
   const id = profile.active_workbook;
   return {
@@ -85,7 +121,8 @@ const getWorld = (): WorldUpdate => {
     ...calculate(id),
     budgets: inWorkbook(data.budgets, id),
     transactions: inWorkbook(data.transactions, id),
-    workbooks: data.workbooks,
+    workbooks: listWorkbooks(),
+    userList: listUsers(),
   };
 };
 
@@ -111,14 +148,15 @@ api.get('/public/info', (_, res) => {
   });
 });
 
-// /api/auth/login?user=new shows what somebody sees who isn't approved yet, and ?user=stranger who isn't invited
+// /api/auth/login?user=new shows what somebody sees who isn't approved yet, ?user=stranger who isn't invited,
+// and ?user=other signs in the user with whom a workbook is shared
 api.get('/auth/login', (req, res) => {
   if (req.query.user === 'stranger') {
     signedInAs = undefined;
     res.redirect('/?login=denied');
     return;
   }
-  signedInAs = req.query.user === 'new' ? NEW_USER : OWNER;
+  signedInAs = { new: NEW_USER, other: OTHER_USER }[String(req.query.user)] ?? OWNER;
   res.redirect('/');
 });
 
@@ -140,8 +178,7 @@ api.get('/userinfo', (_, res) => {
 });
 
 api.get('/users', (_, res) => {
-  const profile = getProfile();
-  res.json(profile.is_admin && profile.allowed ? data.users : [profile]);
+  res.json(listUsers() ?? [getProfile()]);
 });
 
 api.post('/users', (req, res) => {
@@ -158,27 +195,62 @@ api.post('/users', (req, res) => {
 
 api.delete('/users', (req, res) => {
   const { email } = req.body;
+  data.workbooks = data.workbooks
+    .filter(({ owner }) => owner !== email)
+    .map((workbook) => ({ ...workbook, sharedWith: workbook.sharedWith.filter((user) => user !== email) }));
   data.users = data.users.filter((user) => user.email !== email);
-  res.json({ email });
+  removeUnusedRequests();
+  res.json(getWorld());
 });
 
 api.put('/users', (req, res) => {
   const user = data.users.find(({ email }) => email === (req.body.email ?? signedInAs))!;
-  Object.assign(user, req.body);
-  res.json(req.body.active_workbook ? getWorld() : { profile: user });
+  Object.assign(user, req.body, req.body.allowed && { requested_by: null });
+  res.json(req.body.active_workbook ? getWorld() : { profile: user, workbooks: listWorkbooks() });
 });
 
 api.post('/workbooks', (req, res) => {
-  const workbook = saveTo(data.workbooks, req.body);
-  if (!req.body.id) {
-    const name = 'Starting Balances (hidden)';
-    saveTo<Account>(data.accounts, { workbook_id: workbook.id, name, type: AccountType.Opening, balance: '$0.00' });
-  }
-  res.json(workbook);
+  const { id, name } = req.body;
+  res.json(toWorkbook(id ? saveTo(data.workbooks, { id, name }) : addWorkbook(name)));
 });
 
+const sendSharing = (res: express.Response) => {
+  removeUnusedRequests();
+  res.json({ workbooks: listWorkbooks(), userList: listUsers() });
+};
+
 api.delete('/workbooks/:id', (req, res) => {
-  res.json(removeFrom(data.workbooks, req.params.id));
+  removeFrom(data.workbooks, req.params.id);
+  sendSharing(res);
+});
+
+api.post('/workbooks/:id/users', (req, res) => {
+  const { email } = req.body;
+  if (!/^[^\s@]+@[^\s@]+$/.test(email)) {
+    res.status(400).json({ message: `"${email}" isn't an email address` });
+    return;
+  }
+  if (!findUser(email)) {
+    const rights = { is_admin: false, is_fixed_admin: false, allowed: false, requested_by: signedInAs };
+    data.users.push({ email, name: email, picture: '', active_workbook: '', ...rights });
+  }
+  data.workbooks.find(({ id }) => id === req.params.id)!.sharedWith.push(email);
+  sendSharing(res);
+});
+
+const removeSharing = (id: string, email?: string) => {
+  const workbook = data.workbooks.find((workbook) => workbook.id === id)!;
+  workbook.sharedWith = workbook.sharedWith.filter((user) => user !== email);
+};
+
+api.delete('/workbooks/:id/users', (req, res) => {
+  removeSharing(req.params.id, req.body.email);
+  sendSharing(res);
+});
+
+api.post('/workbooks/:id/leave', (req, res) => {
+  removeSharing(req.params.id, signedInAs);
+  sendSharing(res);
 });
 
 api.post('/accounts/:workbook_id', (req, res) => {

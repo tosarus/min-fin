@@ -67,32 +67,74 @@
   margin-right: -15px;
 }
 
-.invitation {
+/* a new user who needs approval, below the other columns */
+.request {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 10px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 8px;
+  background: var(--color-primary-light);
+}
+
+.addition {
   padding: 8px 0;
 }
 
-.invitationField {
+.additionField {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 4px;
 }
 
-.invitationField input {
+.additionField input {
   flex: 1 1 240px;
 }
 
-/* workbooks */
-.workbook {
+/* workbooks, and the people one is shared with */
+.item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   min-height: 48px;
+  padding: 4px 0;
+}
+
+.itemName {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* the words end where the card's button does */
-.workbook > button:last-child:not(:first-child) {
+.item > .atEnd {
   margin-right: -15px;
+}
+
+/* the line below the name and the buttons */
+.share {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.share > button {
+  max-width: 100%;
+  padding: 0;
+}
+
+.share > button > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.waiting {
+  color: var(--color-primary);
+  font-size: 13px;
 }
 
 .active {
@@ -197,16 +239,20 @@
     border-top: 0;
   }
 
-  .workbook {
+  .item {
     min-height: 54px;
   }
 
-  .workbook > button:not(:first-child) {
+  .item > button:not(:first-child) {
     padding: 0 8px;
   }
 
-  .workbook > button:last-child:not(:first-child) {
+  .item > .atEnd {
     margin-right: -9px;
+  }
+
+  .share > button {
+    height: 44px;
   }
 
   .buttons {

@@ -33,8 +33,8 @@ See how balances, spending and budgets change over time, with charts.
 - Clicking a figure or a bar shows its transactions, together with the transaction search.
 - No server or database changes: all the data is already loaded in the browser. Charts need a new package, which makes the download larger, so load it only on this page.
 
-## User access (in progress)
+## User access (done)
 
 - [x] Only invited people can sign in. Admins invite by email, make others admins, switch off access, and remove users with their workbooks, all in Settings.
-- [ ] Shared workbooks. The owner shares a workbook by email, and the other person can change everything in it, but not rename, remove or share it.
-- [ ] Sharing with somebody new adds them to the user list without access, until an admin approves them in Settings.
+- [x] Shared workbooks. The owner shares a workbook by email, and the other person can change everything in it, but not rename, remove or share it.
+- [x] Sharing with somebody new adds them to the user list without access, until an admin approves them in Settings.

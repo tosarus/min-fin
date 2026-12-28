@@ -18,11 +18,21 @@ export interface UserInfo {
   is_fixed_admin: boolean;
   allowed: boolean;
   active_workbook: string;
+  /** The user who shared a workbook with this new user. It's empty once an admin has allowed the new user. */
+  requested_by?: string | null;
 }
+
+/** Somebody a workbook is shared with. */
+export type WorkbookUser = Pick<UserInfo, 'email' | 'name' | 'allowed'>;
 
 export interface Workbook {
   id: string;
   name: string;
+  /** Email of the owner. */
+  owner: string;
+  owner_name: string;
+  /** The people it's shared with. Only the owner gets this list, it's empty for others. */
+  users: WorkbookUser[];
 }
 
 export enum AccountType {
@@ -106,7 +116,10 @@ interface WorldUpdate_ {
   budgets: BudgetAccount[];
   cashFlows: CashFlow[];
   transactions: Transaction[];
+  /** Always all of them. */
   workbooks: Workbook[];
+  /** All users, only for an admin. */
+  userList: UserInfo[];
   removedTrans: string[];
   removedFlows: CashFlowId[];
 }

@@ -14,11 +14,7 @@ import {
 import { BaseService } from './BaseService';
 import { InTransaction } from './InTransaction';
 import { WorkbooksService } from './WorkbooksService';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+$/;
-
-/** An admin whose access is switched off has no rights. */
-const isActiveAdmin = (user: UserInfo) => user.allowed && user.is_admin;
+import { isActiveAdmin, readEmail } from './userRights';
 
 @Service()
 export class UsersService extends BaseService {
@@ -57,10 +53,7 @@ export class UsersService extends BaseService {
   /** Adds a user who has access from the first sign-in. The name is the email until then. */
   async invite(email: string, invited?: Partial<UserInfo>): Promise<UserInfo> {
     await this.checkAdmin(email);
-    const newEmail = invited?.email?.trim().toLowerCase() ?? '';
-    if (!EMAIL_RE.test(newEmail)) {
-      throw AppError.badRequest(`"${newEmail}" isn't an email address`);
-    }
+    const newEmail = readEmail(invited);
     const repository = this.resolve(UserRepository);
     if (await repository.findByEmail(newEmail)) {
       throw AppError.badRequest(`${newEmail} is already in the list`);
@@ -76,32 +69,37 @@ export class UsersService extends BaseService {
     if (user.email && user.email !== email) {
       await this.checkAdmin(email);
       const other = await this.getOther(user.email);
-      return { profile: await repository.update(other.email, { name, allowed, is_admin }) };
+      const profile = await repository.update(other.email, { name, allowed, is_admin });
+      // they show whether the people they are shared with are allowed
+      return { profile, workbooks: await this.resolve(WorkbookRepository).getAll(email) };
     }
 
     // rights are left out: nobody can give themselves more, or lock themselves out
     if (!active_workbook) {
       return { profile: await repository.update((await this.getUser(email)).email, { name }) };
     }
-    // throws 404 unless the user owns the workbook
+    // throws 404 unless the user may open the workbook
     await this.resolve(WorkbookRepository).getById(email, active_workbook);
     return await this.getWorldUpdate(await repository.update(email, { name, active_workbook }));
   }
 
-  /** Deletes the user with all their workbooks. */
+  /** Deletes the user with all their own workbooks. Returns everything, because one of them may have been open. */
   @InTransaction()
-  async remove(email: string, removed?: Partial<UserInfo>) {
+  async remove(email: string, removed?: Partial<UserInfo>): Promise<WorldUpdate> {
     await this.checkAdmin(email);
     const user = await this.getOther(removed?.email ?? '');
     if (user.email === email) {
       throw AppError.badRequest("You can't remove yourself");
     }
     const workbooks = new WorkbooksService(this.getManager());
-    for (const { id } of await workbooks.getAll(user.email)) {
-      await workbooks.remove(user.email, id);
+    for (const { id, owner } of await workbooks.getAll(user.email)) {
+      if (owner === user.email) {
+        await workbooks.remove(user.email, id);
+      }
     }
+    await this.resolve(UserRepository).passRequestsOn(user.email);
     await this.resolve(UserRepository).remove(user.email);
-    return { email: user.email };
+    return await this.getWorldUpdate(await this.getUser(email));
   }
 
   private async getUser(email: string) {
@@ -144,7 +142,7 @@ export class UsersService extends BaseService {
     const workbookRepo = this.resolve(WorkbookRepository);
 
     // active_workbook has no foreign key, so it can point to a deleted workbook or
-    // to one of another user; only ever load a workbook that the user owns
+    // to one that is no longer shared; only ever load a workbook that the user may open
     const workbooks = await workbookRepo.getAll(profile.email);
     let active = workbooks.find((wb) => wb.id === profile.active_workbook) ?? workbooks[0];
     if (!active) {
@@ -167,6 +165,7 @@ export class UsersService extends BaseService {
     const budgets = await budgetsRepo.getAll(profile.active_workbook);
     const cashFlows = await cashFlowRepo.getAll(profile.active_workbook);
     const transactions = await transRepo.getAll(profile.active_workbook);
-    return { profile, accounts, budgets, cashFlows, transactions, workbooks };
+    const userList = isActiveAdmin(profile) ? await userRepo.getAll() : undefined;
+    return { profile, accounts, budgets, cashFlows, transactions, workbooks, userList };
   }
 }

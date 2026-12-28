@@ -1,4 +1,5 @@
-import { BarChartOutlined, HomeOutlined, ReadOutlined, SettingOutlined } from '@ant-design/icons';
+import { BarChartOutlined, HomeOutlined, ReadOutlined } from '@ant-design/icons';
+import { SettingsIcon } from '../common';
 import { Accounts } from './Accounts';
 import { Budgets } from './Budgets';
 import { NewUserWarning } from './NewUserWarning';
@@ -44,7 +45,7 @@ export type RoutablePage = ReturnType<typeof createRoutablePage>;
 
 const _newUserPages = [createRoutablePage(Links.home(), Routes.Home, NewUserWarning, 'Home', HomeOutlined)];
 
-const _systemPages = [createRoutablePage(Links.settings(), Routes.Settings, Settings, 'Settings', SettingOutlined)];
+const _systemPages = [createRoutablePage(Links.settings(), Routes.Settings, Settings, 'Settings', SettingsIcon)];
 
 const _homePage = createRoutablePage(Links.home(), Routes.Home, Overview, 'Overview', HomeOutlined);
 

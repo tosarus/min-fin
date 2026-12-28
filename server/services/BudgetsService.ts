@@ -39,6 +39,7 @@ export class BudgetsService extends BaseService {
     return { budgets };
   }
 
+  @InTransaction()
   async save(workbookId: string, budget: Partial<BudgetAccount>) {
     if (!budget) {
       throw AppError.badRequest('Save budget: should have a body');
@@ -48,11 +49,15 @@ export class BudgetsService extends BaseService {
       throw AppError.badRequest('Save budget: should provide account_id, month and amount');
     }
 
+    const repo = this.resolve(BudgetRepository);
     if (budget.id) {
-      return await this.resolve(BudgetRepository).update(workbookId, budget);
-    } else {
-      return await this.resolve(BudgetRepository).create(workbookId, budget);
+      return await repo.update(workbookId, budget);
     }
+
+    // somebody else may have added it meanwhile, and a second one would count twice
+    await this.resolve(WorkbookRepository).lock(workbookId);
+    const existing = await repo.findByAccount(workbookId, budget.account_id, budget.month);
+    return existing ? await repo.update(workbookId, { ...budget, id: existing.id }) : await repo.create(workbookId, budget);
   }
 
   remove(workbookId: string, id: string) {

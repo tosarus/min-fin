@@ -23,6 +23,11 @@ const currentTransactions = createSelector(activeWorkbook, selectors.transaction
   transactions?.filter((tr) => tr.workbook_id === activeWb?.id)
 );
 
+/** New users who need the approval of the signed-in admin. */
+const requestedUsers = createSelector(selectors.userList, selectors.profile, (userList, profile) =>
+  profile?.allowed && profile.is_admin ? userList.filter((user) => user.requested_by && !user.allowed) : []
+);
+
 export const Selectors = {
   ...selectors,
   activeWorkbook,
@@ -31,4 +36,5 @@ export const Selectors = {
   currentBudgets,
   currentCashFlows,
   currentTransactions,
+  requestedUsers,
 };

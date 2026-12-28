@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { EditableString, RemoveDialog } from '../../common';
 import { Actions, Selectors } from '../../store';
 import { UserInfo } from '../../types';
-import { InvitationField } from './InvitationField';
+import { EmailField } from './EmailField';
 import styles from './Settings.module.css';
 
 interface UserListProps {
@@ -36,6 +36,10 @@ export const UserList = ({ inviting, userList, onInviteEnd }: UserListProps) => 
 
   // nobody can take away their own rights, because they couldn't give them back
   const canChange = (user: UserInfo) => !!profile?.is_admin && user.email !== profile.email && !user.is_fixed_admin;
+  const isRequest = (user: UserInfo) => canChange(user) && !!user.requested_by && !user.allowed;
+  const isDeclined = !!removed && isRequest(removed);
+  const getName = (email?: string | null) =>
+    email === profile?.email ? 'You' : (userList.find((user) => user.email === email)?.name ?? email);
   const canRename = (user: UserInfo) => user.email === profile?.email || canChange(user);
 
   return (
@@ -76,19 +80,39 @@ export const UserList = ({ inviting, userList, onInviteEnd }: UserListProps) => 
           </label>
           {canChange(user) && (
             <Button className={styles.removeUser} danger onClick={() => setRemoved(user)} type="text">
-              Remove
+              {isRequest(user) ? 'Decline' : 'Remove'}
             </Button>
+          )}
+          {isRequest(user) && (
+            <div className={styles.request}>
+              <span>{getName(user.requested_by)} shared a workbook with this new user.</span>
+              <Button onClick={() => update(user, { allowed: true })} type="primary">
+                Approve
+              </Button>
+            </div>
           )}
         </div>
       ))}
-      {inviting && <InvitationField onClose={onInviteEnd} userList={userList} />}
+      {inviting && (
+        <EmailField
+          buttonText="Add"
+          emails={userList.map(({ email }) => email)}
+          label="Google email of the new user"
+          note="Tell them yourself, because no email is sent."
+          onAdd={(email) => dispatch(Actions.inviteUser(email))}
+          onAdded={onInviteEnd}
+          onCancel={onInviteEnd}
+        />
+      )}
       <RemoveDialog
+        actionText={isDeclined ? 'Decline' : undefined}
         onCancel={() => setRemoved(undefined)}
         onRemove={handleRemove}
         open={!!removed}
-        title={`Remove ${removed?.name}?`}>
-        All their workbooks with accounts, transactions and budgets will be deleted. This can&apos;t be undone. To keep the
-        data, switch off &quot;Allowed&quot; instead.
+        title={`${isDeclined ? 'Decline' : 'Remove'} ${removed?.name}?`}>
+        {isDeclined
+          ? 'They are removed from the list, and nothing is shared with them any more.'
+          : 'All their own workbooks with accounts, transactions and budgets will be deleted, also for the people they are shared with. This can\'t be undone. To keep the data, switch off "Allowed" instead.'}
       </RemoveDialog>
     </div>
   );

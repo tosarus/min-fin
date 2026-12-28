@@ -10,7 +10,7 @@ const initialState = null as Workbook[] | null;
 const {
   name,
   reducer: workbooksReducer,
-  actions: { listWorkbooksDone, getActiveWorkbookDone, saveWorkbookDone, removeWorkbookDone },
+  actions: { listWorkbooksDone, getActiveWorkbookDone, saveWorkbookDone },
 } = createSlice({
   name: 'workbooks',
   initialState,
@@ -45,29 +45,12 @@ const {
         state.push(workbook);
       }
     },
-    removeWorkbookDone(state, { payload: { id } }: PayloadAction<{ id: string }>) {
-      if (state) {
-        const index = state.findIndex((b) => b.id === id);
-        if (index > -1) {
-          state.splice(index, 1);
-        }
-      }
-    },
   },
   extraReducers: (builder) => {
-    builder.addCase(applyWorldUpdate.type, (state, { payload: { workbooks = [] } }: PayloadAction<WorldUpdate>) => {
-      if (!state) {
-        return workbooks;
-      }
-      workbooks.forEach((update) => {
-        const index = state.findIndex((wb) => wb.id === update.id);
-        if (index > -1) {
-          state.splice(index, 1, update);
-        } else {
-          state.push(update);
-        }
-      });
-    });
+    builder.addCase(
+      applyWorldUpdate.type,
+      (state, { payload: { workbooks } }: PayloadAction<WorldUpdate>) => workbooks ?? state
+    );
   },
 });
 
@@ -84,7 +67,16 @@ const { saga, actions } = createSliceSaga({
       yield callApi(saveWorkbookDone, 'Saving workbook', () => new WorkbooksClient().save(workbook));
     },
     *removeWorkbook({ payload: id }: PayloadAction<string>) {
-      yield callApi(removeWorkbookDone, 'Removing workbook', () => new WorkbooksClient().remove(id));
+      yield callApi(applyWorldUpdate, 'Removing workbook', () => new WorkbooksClient().remove(id));
+    },
+    *shareWorkbook({ payload: { id, email } }: PayloadAction<{ id: string; email: string }>) {
+      yield callApi(applyWorldUpdate, 'Sharing workbook', () => new WorkbooksClient().share(id, email));
+    },
+    *unshareWorkbook({ payload: { id, email } }: PayloadAction<{ id: string; email: string }>) {
+      yield callApi(applyWorldUpdate, 'Removing access', () => new WorkbooksClient().unshare(id, email));
+    },
+    *leaveWorkbook({ payload: id }: PayloadAction<string>) {
+      yield callApi(applyWorldUpdate, 'Leaving workbook', () => new WorkbooksClient().leave(id));
     },
   },
   sagaType: SagaType.TakeLatest,

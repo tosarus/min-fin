@@ -18,7 +18,7 @@ export class UsersClient extends BaseClient {
     return this.putJson('/api/users', user);
   }
 
-  remove(email: string): Promise<{ email: string }> {
+  remove(email: string): Promise<WorldUpdate> {
     return this.delete('/api/users', { email });
   }
 }

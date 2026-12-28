@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
 import { AccountType, BudgetAccount } from '@shared/types';
 import { QueryManager } from '../database/QueryManager';
 import { BudgetRepository, WorkbookRepository } from '../repositories';
@@ -8,8 +8,47 @@ const { getPool } = vi.hoisted(() => ({ getPool: vi.fn() }));
 vi.mock('../database/db', () => ({ createDb: vi.fn(), isFixedAdmin: () => false, getPool }));
 
 const WB = 'wb';
+const OCTOBER = '2026-10-01';
 const NOVEMBER = '2026-11-01';
 const DECEMBER = '2026-12-01';
+
+describe('saving a budget', () => {
+  const saved = { id: 'b1', workbook_id: WB, account_id: 'food', month: OCTOBER, amount: '$1.00' };
+  const save = (budget: Partial<BudgetAccount>) => new BudgetsService(new QueryManager()).save(WB, budget);
+  let find: MockInstance<BudgetRepository['findByAccount']>;
+  let create: MockInstance<BudgetRepository['create']>;
+  let update: MockInstance<BudgetRepository['update']>;
+  let lock: MockInstance<WorkbookRepository['lock']>;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    const query = async () => ({ rows: [] });
+    getPool.mockReturnValue({ connect: async () => ({ query, release: vi.fn() }) });
+    lock = vi.spyOn(WorkbookRepository.prototype, 'lock').mockResolvedValue();
+    find = vi.spyOn(BudgetRepository.prototype, 'findByAccount').mockResolvedValue(null);
+    create = vi.spyOn(BudgetRepository.prototype, 'create').mockResolvedValue(saved);
+    update = vi.spyOn(BudgetRepository.prototype, 'update').mockResolvedValue(saved);
+  });
+
+  it('adds a new one', async () => {
+    const budget = { account_id: 'food', month: OCTOBER, amount: '$5.00' };
+    await save(budget);
+    expect(create).toHaveBeenCalledWith(WB, budget);
+    expect(lock.mock.invocationCallOrder[0]).toBeLessThan(find.mock.invocationCallOrder[0]);
+  });
+
+  it('changes the one that somebody else has added meanwhile', async () => {
+    find.mockResolvedValue(saved);
+    await save({ account_id: 'food', month: OCTOBER, amount: '$5.00' });
+    expect(create).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(WB, { id: 'b1', account_id: 'food', month: OCTOBER, amount: '$5.00' });
+  });
+
+  it('reports one that somebody else has removed', async () => {
+    update.mockRestore();
+    await expect(save(saved)).rejects.toMatchObject({ httpCode: 404 });
+  });
+});
 
 describe('copying budgets from the previous month', () => {
   let budgets: BudgetAccount[];
