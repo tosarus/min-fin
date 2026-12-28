@@ -25,7 +25,25 @@ To see what a new user sees, open `/api/auth/login?user=new`.
 
 ### Deployment
 
-Render runs `master`. [Heroku][3] still runs the `old-host` branch with its own copy of the data, until it's retired. See [the plan](docs/plan-hosting-and-auth.md).
+Render runs `master` at `https://min-fin.aristos.dev`, and deploys it when the GitHub checks pass. [Heroku][3] still runs the `old-host` branch with its own copy of the data, until it's [turned off](docs/plan-heroku-deprecation.md).
+
+Settings of the web service in Render, besides those under Authentication:
+
+- Build command `yarn install --frozen-lockfile && yarn build`, start command `node dist/server`.
+- Health check path `/`. Don't use an `/api` address, because Render's frequent checks would reach the request limit.
+- `DATABASE_URL`: the internal address of the database.
+- `ADMIN_INIT_LIST`: emails of the admins, separated by `;`.
+- `TRUST_PROXY`: `2`, the number of proxies in front of the app. The request limit needs it to tell visitors apart.
+- Leave out `NODE_ENV`. Render sets it when the app runs. If it's also set during the build, the build tools aren't installed.
+
+The domain is a `CNAME` in Cloudflare to `min-fin.onrender.com`, set to **DNS only**. The app has its own domain because Chrome showed a "Dangerous site" warning for the `onrender.com` address.
+
+If the domain or the Cloudflare setting changes, check `TRUST_PROXY` again:
+
+1. Set `LOG_FORMAT` to `ip=:remote-addr forwarded=":req[x-forwarded-for]" :url`.
+2. Run `curl -H "X-Forwarded-For: 1.2.3.4" https://min-fin.aristos.dev/api/public/info` and look at the log.
+3. `ip` should be your own public address. If it's a proxy, raise the number. If it's `1.2.3.4`, lower it.
+4. Remove `LOG_FORMAT`.
 
 ### Database
 
@@ -53,7 +71,7 @@ The footer shows the version from `package.json` and the commit, which links to 
 
 ### PPE
 
-A second Render service, `min-fin-ppe`, to try a branch before it goes to `master`. It's deployed on demand and uses its own database, `min_fin_ppe`, in the same Postgres as production. The setting `APP_ENV=PPE` marks the page with an orange strip and logo, and the browser tab with an orange icon. Never set it in production.
+A second Render service, `min-fin-ppe`, to try a branch before it goes to `master`. It's deployed on demand and uses its own database, `min_fin_ppe`, in the same Postgres as production. The setting `APP_ENV=PPE` marks the page with an orange strip and logo, and the browser tab with an orange icon. Never set it in production. The other settings are the same as in production, except for its own `SESSION_SECRET`, the database name in `DATABASE_URL`, and no `APP_URL`.
 
 To fill or refresh it with a copy of production, run this in a codespace:
 
