@@ -19,7 +19,7 @@ GitHub runs lint, tests and the build on every push, see `.github/workflows/chec
 
 ### Local development
 
-`yarn dev` opens the app at `http://localhost:3000` with made-up data, without a database, `.env` or Google. Changes are lost when it stops. Import and export don't work there.
+`yarn dev` opens the app at `http://localhost:3000` with made-up data, without a database, `.env` or Google. Changes are lost when it stops. Import doesn't work there.
 
 To see what a new user sees, open `/api/auth/login?user=new`.
 

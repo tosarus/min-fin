@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import dayjs from 'dayjs';
 import express from 'express';
-import { buildCashFlows, centsToStr, previousMonth, strToCents, updateAccounts } from '@shared/calcs';
+import { buildCashFlows, centsToStr, previousMonth, strToCents, toExport, updateAccounts } from '@shared/calcs';
 import {
   Account,
   AccountType,
@@ -198,6 +198,11 @@ api.delete('/budgets/:workbook_id/:id', (req, res) => {
   res.json(removeFrom(data.budgets, req.params.id));
 });
 
+api.get('/transactions/:workbook_id/export', (req, res) => {
+  const { workbook_id } = req.params;
+  res.json(toExport(data.accounts, inWorkbook(data.transactions, workbook_id)));
+});
+
 api.post('/transactions/:workbook_id/cashflows', (req, res) => {
   res.json(calculate(req.params.workbook_id));
 });
@@ -219,7 +224,7 @@ api.delete('/transactions/:workbook_id/:id', (req, res) => {
 });
 
 api.use((_, res) => {
-  res.status(501).json({ message: 'Import and export are not part of the preview' });
+  res.status(501).json({ message: 'Import is not part of the preview' });
 });
 
 const app = express();

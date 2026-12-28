@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { AmountSpan, DataColumn, DataTable, EntryCard, EntryDescription } from '../../common';
 import { Selectors } from '../../store';
 import { Transaction, dateOrderCompare, TransactionType } from '../../types';
+import { parseTags } from '../Contract';
 import { formatShortDate, getDisplayName, negateAmount } from '../utils';
 
 interface TransactionTableProps {
@@ -22,7 +23,7 @@ export const TransactionTable = ({ onAdd, onEdit }: TransactionTableProps) => {
     {
       title: 'Description',
       width: '40%',
-      render: (tr) => <EntryDescription name={tr.description} detail={tr.detail} pending={false} />,
+      render: (tr) => <EntryDescription name={tr.description} detail={tr.detail} pending={false} tags={parseTags(tr.tag)} />,
     },
     { title: 'From', render: (tr) => getName(tr.account_from) },
     { title: 'To', render: (tr) => getName(tr.account_to) },
@@ -37,6 +38,7 @@ export const TransactionTable = ({ onAdd, onEdit }: TransactionTableProps) => {
         info={`${formatShortDate(tr.date)} · ${names}`}
         name={tr.description}
         pending={false}
+        tags={parseTags(tr.tag)}
       />
     );
   };

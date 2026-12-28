@@ -4,7 +4,7 @@ import { useFormik } from 'formik';
 import { useSelector } from 'react-redux';
 import { AccountSelect, AmountField, DateField, EditorDialog, Field, TagsSelect } from '../../common';
 import { Selectors } from '../../store';
-import { calculateAmount, CashFlow, TransactionType } from '../../types';
+import { calculateAmount, CashFlow, dateOrderCompare, TransactionType } from '../../types';
 import {
   formatShortDate,
   getAccountIdsByCategory,
@@ -14,7 +14,8 @@ import {
   typeLabel,
 } from '../utils';
 import { Contract, parseTags, withCalculatedAmount } from './Contract';
-import { applySuggestion, buildSuggestions } from './suggestions';
+import { DescriptionInput } from './DescriptionInput';
+import { applySuggestion, buildSuggestions, getPopularNames } from './suggestions';
 
 interface ContractEditorProps {
   contract: Contract;
@@ -32,7 +33,8 @@ const buildTagOptions = (cashFlows: CashFlow[]) => {
 export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: ContractEditorProps) => {
   const accounts = useSelector(Selectors.currentAccounts) ?? [];
   const cashFlows = useSelector(Selectors.currentCashFlows) ?? [];
-  const suggestions = useMemo(() => buildSuggestions(cashFlows), [cashFlows]);
+  const latestFlows = useMemo(() => [...cashFlows].sort(dateOrderCompare), [cashFlows]);
+  const suggestions = useMemo(() => buildSuggestions(latestFlows), [latestFlows]);
   const tagOptions = useMemo(() => buildTagOptions(cashFlows), [cashFlows]);
 
   const formik = useFormik({
@@ -57,6 +59,11 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
   });
   const { errors, values } = formik;
 
+  const names = useMemo(
+    () => getPopularNames(latestFlows, values.account, values.otherAccount),
+    [latestFlows, values.account, values.otherAccount]
+  );
+
   // changes the values in one step, so that they are validated together
   const update = (changed: Partial<Contract>) => {
     Object.keys(changed).forEach((name) => formik.setFieldTouched(name, true, false));
@@ -67,15 +74,20 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
     update(withCalculatedAmount(values));
   };
 
-  const handleDescriptionBlur = (e: React.FocusEvent) => {
-    formik.handleBlur(e);
+  /** Fills in the rest from the last transaction with the description, unless there's a category already. */
+  const handleDescription = (description: string) => {
     if (values.type === TransactionType.Opening || values.otherAccount) {
       return;
     }
-    const suggestion = suggestions.get(values.description);
+    const suggestion = suggestions.get(description);
     if (suggestion) {
-      formik.setValues(applySuggestion(values, suggestion, getAccountType(accounts, values.account)));
+      formik.setValues(applySuggestion({ ...values, description }, suggestion, getAccountType(accounts, values.account)));
     }
+  };
+
+  const handleDescriptionBlur = (e: React.FocusEvent) => {
+    formik.handleBlur(e);
+    handleDescription(values.description);
   };
 
   // the saved values, not the ones being edited
@@ -115,13 +127,14 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
         value={values.type}
       />
       <Field id="description" label="Description">
-        <Input
-          autoComplete="off"
+        <DescriptionInput
+          error={errors.description}
           id="description"
-          placeholder={errors.description}
-          status={errors.description ? 'error' : undefined}
-          {...formik.getFieldProps('description')}
+          names={names}
           onBlur={handleDescriptionBlur}
+          onChange={(description) => formik.setFieldValue('description', description)}
+          onSelect={handleDescription}
+          value={values.description}
         />
       </Field>
       <Field id="date" label="Date">

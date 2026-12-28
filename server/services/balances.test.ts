@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toExport } from '@shared/calcs';
 import { Account, AccountType, ImportTransaction, Transaction, TransactionType } from '@shared/types';
 import { QueryManager } from '../database/QueryManager';
 import { AccountRepository, CashFlowRepository, TransactionRepository } from '../repositories';
@@ -18,6 +19,40 @@ const account = (id: string, type: AccountType, balance = '$0.00'): Account => (
 });
 const transaction = (id: string, type: TransactionType, from: string, to: string, amount: string) =>
   ({ id, workbook_id: WB, date: '2026-01-01', type, amount, account_from: from, account_to: to }) as Transaction;
+
+describe('import of an exported file', () => {
+  const accounts = [
+    account('checking', AccountType.Banking),
+    account('visa', AccountType.Credit),
+    account('food', AccountType.Expense),
+  ];
+  const marks = { pending: true, recurring: true, tag: 'trip,family' };
+  const importRows = (rows: ImportTransaction[]) =>
+    new StorageService(new QueryManager()).processImport(WB, rows).transactions!;
+
+  it('keeps the tags and the marks', () => {
+    const exported = toExport(accounts, [
+      { ...transaction('1', TransactionType.Expense, 'visa', 'food', '$30.00'), ...marks },
+      { ...transaction('2', TransactionType.Transfer, 'checking', 'visa', '$30.00'), ...marks },
+    ]);
+    const imported = importRows(exported);
+    expect(imported.map((trans) => trans.type)).toEqual([TransactionType.Expense, TransactionType.Transfer]);
+    imported.forEach((trans) => expect(trans).toMatchObject(marks));
+  });
+
+  it('reads files without them', () => {
+    const older = {
+      date: '2026-01-01',
+      descr: '',
+      detail: '',
+      amount: 30,
+      type: 'debit',
+      category: 'food',
+      account: 'visa',
+    };
+    expect(importRows([older])[0]).toMatchObject({ pending: false, recurring: false, tag: '' });
+  });
+});
 
 describe('balances and import', () => {
   let accounts: Account[];

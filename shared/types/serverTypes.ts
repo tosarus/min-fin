@@ -119,4 +119,8 @@ export interface ImportTransaction {
   type: string;
   category: string;
   account: string;
+  // missing in CSV files and older exports
+  pending?: boolean;
+  recurring?: boolean;
+  tag?: string;
 }

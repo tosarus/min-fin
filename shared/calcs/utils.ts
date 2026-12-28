@@ -19,9 +19,12 @@ export const valueToAmount = (value: number): string => {
   return currency(value).format();
 };
 
+/** Sorts the latest first. Dates like 2026-12-05 are compared as text, which is much faster than parsing them. */
 export function dateOrderCompare<T extends { date: string; order: number }>(a: T, b: T) {
-  const diff = Date.parse(b.date) - Date.parse(a.date);
-  return diff !== 0 ? diff : b.order - a.order;
+  if (a.date === b.date) {
+    return b.order - a.order;
+  }
+  return a.date < b.date ? 1 : -1;
 }
 
 export function dateOrderPendingCompare<T extends { date: string; order: number; pending: boolean }>(a: T, b: T) {

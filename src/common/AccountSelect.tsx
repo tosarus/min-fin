@@ -29,6 +29,8 @@ export const AccountSelect = ({ disabled, error, id, options, value, onChange }:
 
   return (
     <Select
+      // without it, browsers show their own list of earlier texts on top
+      autoComplete="off"
       // otherwise Tab selects the first account of the open list although nothing was typed
       defaultActiveFirstOption={search !== ''}
       disabled={disabled}

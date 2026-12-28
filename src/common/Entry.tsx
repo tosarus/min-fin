@@ -5,11 +5,18 @@ import styles from './Entry.module.css';
 interface EntryNameProps {
   name: string;
   pending: boolean;
+  tags?: string[];
 }
 
-const EntryName = ({ name, pending }: EntryNameProps) => (
+const EntryName = ({ name, pending, tags = [] }: EntryNameProps) => (
   <div className={styles.name}>
     {name} {pending && <span className={styles.pending}>Pending</span>}
+    {tags.map((tag) => (
+      <React.Fragment key={tag}>
+        {' '}
+        <span className={styles.tag}>{tag}</span>
+      </React.Fragment>
+    ))}
   </div>
 );
 

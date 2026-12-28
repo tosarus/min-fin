@@ -4,6 +4,7 @@ import { useRoute } from 'wouter';
 import { AmountSpan, DataColumn, DataTable, EntryCard, EntryDescription } from '../../common';
 import { Selectors } from '../../store';
 import { Account, CashFlow, dateOrderPendingCompare, getAssetAccountTypes } from '../../types';
+import { parseTags } from '../Contract';
 import { Routes } from '../listViews';
 import { formatShortDate, getDisplayName, getFlowAccountFilter, parseMonth, withinMonthFilter } from '../utils';
 
@@ -28,7 +29,9 @@ export const CashFlowTable = ({ account, onAdd, onEdit }: CashFlowTableProps) =>
     {
       title: 'Description',
       width: '40%',
-      render: (flow) => <EntryDescription name={flow.description} detail={flow.detail} pending={flow.pending} />,
+      render: (flow) => (
+        <EntryDescription name={flow.description} detail={flow.detail} pending={flow.pending} tags={parseTags(flow.tag)} />
+      ),
     },
     { title: isAsset ? 'Category' : 'Account', render: getCategory },
     { title: 'Amount', align: 'right', render: (flow) => <AmountSpan amount={flow.amount} /> },
@@ -44,6 +47,7 @@ export const CashFlowTable = ({ account, onAdd, onEdit }: CashFlowTableProps) =>
       info={[formatShortDate(flow.date), getCategory(flow)].filter(Boolean).join(' · ')}
       name={flow.description}
       pending={flow.pending}
+      tags={parseTags(flow.tag)}
     />
   );
 

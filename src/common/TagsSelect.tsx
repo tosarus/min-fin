@@ -25,6 +25,8 @@ export const TagsSelect = ({ options, value, onChange }: TagsSelectProps) => {
   return (
     <Select
       aria-label="Tags"
+      // without it, browsers show their own list of earlier texts on top
+      autoComplete="off"
       className={styles.tags}
       // otherwise Tab adds the first tag of the open list although nothing was typed
       defaultActiveFirstOption={search !== ''}

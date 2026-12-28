@@ -1,7 +1,7 @@
 import currency from 'currency.js';
 import { Service } from 'typedi';
 import { parseString } from '@fast-csv/parse';
-import { getMinDate, sanitizeDate } from '@shared/calcs';
+import { getMinDate, toExport } from '@shared/calcs';
 import { Account, AccountType, ImportTransaction, Transaction, TransactionType, WorldUpdate } from '@shared/types';
 import { AppError } from '../errors';
 import { AccountRepository, TransactionRepository } from '../repositories';
@@ -23,76 +23,7 @@ export class StorageService extends BaseService {
     const accountRepo = this.resolve(AccountRepository);
     const transactionRepo = this.resolve(TransactionRepository);
 
-    const accounts = await accountRepo.getForWorkbook(workbookId);
-    const accountMap = new Map<string, Account>(accounts.map((acc) => [acc.id, acc]));
-    const transactions = await transactionRepo.getAll(workbookId);
-
-    const output = [] as ImportTransaction[];
-    for (const trans of transactions) {
-      const out = {
-        date: sanitizeDate(trans.date),
-        descr: trans.description,
-        detail: trans.detail || '',
-        amount: currency(trans.amount).value,
-      };
-      switch (trans.type) {
-        case TransactionType.Expense:
-          output.push({
-            ...out,
-            type: 'debit',
-            category: accountMap.get(trans.account_to)?.name || '',
-            account: accountMap.get(trans.account_from)?.name || '',
-          });
-          break;
-
-        case TransactionType.Income:
-          output.push({
-            ...out,
-            type: 'credit',
-            category: accountMap.get(trans.account_from)?.name || '',
-            account: accountMap.get(trans.account_to)?.name || '',
-          });
-          break;
-
-        case TransactionType.Transfer:
-          output.push({
-            ...out,
-            type: 'debit',
-            category: 'Transfer',
-            account: accountMap.get(trans.account_from)?.name || '',
-          });
-          output.push({
-            ...out,
-            amount: currency(trans.amount).value,
-            type: 'credit',
-            category: 'Transfer',
-            account: accountMap.get(trans.account_to)?.name || '',
-          });
-          break;
-
-        case TransactionType.Opening:
-          {
-            let amount = currency(trans.amount).value;
-            let type;
-            if (amount < 0) {
-              amount *= -1;
-              type = 'debit';
-            } else {
-              type = 'credit';
-            }
-
-            output.push({
-              ...out,
-              amount,
-              type,
-              category: 'Transfer',
-              account: accountMap.get(trans.account_to)?.name || '',
-            });
-          }
-          break;
-      }
-    }
-    return output;
+    return toExport(await accountRepo.getForWorkbook(workbookId), await transactionRepo.getAll(workbookId));
   }
 
   @InTransaction()
@@ -233,8 +164,7 @@ export class StorageService extends BaseService {
         amount: currency(rawTr.amount).format(),
         account_from: isIncome ? rawTr.category : rawTr.account,
         account_to: isIncome ? rawTr.account : rawTr.category,
-        pending: false,
-        recurring: false,
+        ...getMarks(rawTr),
       };
       transactions.push(trans);
     });
@@ -249,8 +179,7 @@ export class StorageService extends BaseService {
         amount: currency(rawFrom.amount).format(),
         account_from: rawFrom.account,
         account_to: rawTo.account,
-        pending: false,
-        recurring: false,
+        ...getMarks(rawFrom),
       };
       transactions.push(trans);
     });
@@ -258,6 +187,10 @@ export class StorageService extends BaseService {
 
     return { accounts, transactions };
   }
+}
+
+function getMarks({ pending, recurring, tag }: ImportTransaction) {
+  return { pending: !!pending, recurring: !!recurring, tag: tag ?? '' };
 }
 
 function parseTransString(input: string) {

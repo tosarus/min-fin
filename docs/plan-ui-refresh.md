@@ -59,7 +59,8 @@ What will look different:
 - **Content:** white cards on a light grey page, with rounded corners and even spacing.
 - **Tables:** light header row, more space between rows, and a highlight under the pointer.
 - **Amounts:** medium weight and aligned digits, instead of bold italic.
-- **Pending transactions:** a small "Pending" tag and grey row, instead of italic text.
+- **Pending transactions:** a small "Pending" tag and grey row, instead of italic text. Only on the account pages, as before.
+- **Tags:** shown next to the description in the transaction lists.
 - **Loading:** a thin bar at the top, instead of dimming the page with large text over it.
 
 ## Phone layout
@@ -174,6 +175,7 @@ On a phone, or when there's no room for the columns, the same component shows th
 - [x] Correct misspelled labels, such as "Expence Categories" and "Beginning Balace" (done in step 3). The code says "Expense" too. Only the stored value is still `expence`, because changing it needs a data migration.
 - [x] Transaction editor (done in step 3). These must keep working:
   - The amount is calculated with Enter, with the button in the field, or on Save, and the formula is copied to an empty Details field. Leaving the field never changes the text. An unfinished amount gets a red border and can't be saved.
+  - The description suggests names already used with the selected account and category, the most used first.
   - A known description fills in the category, type, and for recurring ones the amount and tags.
   - "Save" stays disabled until the form is valid and something has changed.
   - A tag that was typed but not confirmed is kept when you leave the field.

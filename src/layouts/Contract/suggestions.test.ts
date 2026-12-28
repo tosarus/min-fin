@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AccountType, CashFlow, FlowDirection, TransactionType } from '../../types';
+import { AccountType, CashFlow, dateOrderCompare, FlowDirection, TransactionType } from '../../types';
 import { Contract } from './Contract';
-import { applySuggestion, buildSuggestions } from './suggestions';
+import { applySuggestion, buildSuggestions, findNames, getPopularNames } from './suggestions';
 
 // avoids a loading cycle: the utils import parseTags from this folder
 vi.mock('../utils', () => ({ positiveAmount: (amount: string) => amount.replace('-', '') }));
@@ -42,7 +42,66 @@ const contract = (account: string) =>
   }) as unknown as Contract;
 
 const suggest = (flows: CashFlow[], account: string, accountType?: AccountType) =>
-  applySuggestion(contract(account), buildSuggestions(flows).get('shop')!, accountType);
+  applySuggestion(contract(account), buildSuggestions([...flows].sort(dateOrderCompare)).get('shop')!, accountType);
+
+describe('getPopularNames', () => {
+  const trans = (description: string, from: string, to: string, type = Expense) => flow(from, to, { description, type });
+  const payment = trans('Card payment', 'checking', 'visa', Transfer);
+  const list = [
+    trans('Bakery', 'visa', 'food'),
+    trans('Market', 'visa', 'food'),
+    trans('Market', 'checking', 'food'),
+    trans('Cinema', 'visa', 'fun'),
+    trans('Cinema', 'visa', 'fun'),
+    trans('Cinema', 'visa', 'fun'),
+    payment,
+    opposite(payment),
+    opposite(trans('Salary', 'work', 'checking', Income)),
+    trans('Start', 'opening', 'checking', Opening),
+  ];
+
+  it('sorts by use, then by the last use', () => {
+    expect(getPopularNames(list, '', '')).toEqual(['Cinema', 'Market', 'Bakery', 'Card payment', 'Salary']);
+  });
+
+  it('counts only the latest ones, but keeps the older names', () => {
+    const latest = [...Array(300).keys()].map((i) => trans(i % 3 ? 'Market' : 'Bakery', 'visa', 'food'));
+    const older = Array(500).fill(trans('Closed shop', 'visa', 'food'));
+    const others = Array(400).fill(trans('Rent', 'checking', 'home'));
+    expect(getPopularNames([...others, ...latest, ...older], 'visa', '')).toEqual(['Market', 'Bakery', 'Closed shop']);
+  });
+
+  it('counts a transfer once', () => {
+    expect(getPopularNames([payment, opposite(payment), ...list.slice(1, 3)], '', '')).toEqual(['Market', 'Card payment']);
+    expect(getPopularNames([payment, opposite(payment)], 'visa', '')).toEqual(['Card payment']);
+  });
+
+  it('takes only transactions of the selected account and category', () => {
+    expect(getPopularNames(list, 'checking', '')).toEqual(['Market', 'Card payment', 'Salary']);
+    expect(getPopularNames(list, '', 'food')).toEqual(['Market', 'Bakery']);
+    expect(getPopularNames(list, 'checking', 'food')).toEqual(['Market']);
+    expect(getPopularNames(list, 'checking', 'fun')).toEqual([]);
+  });
+});
+
+describe('findNames', () => {
+  const names = ['Corner Grocery', 'Market', 'Corner Cafe'];
+
+  it('keeps the order and ignores upper and lower case', () => {
+    expect(findNames(names, 'corner')).toEqual(['Corner Grocery', 'Corner Cafe']);
+    expect(findNames(names, 'ket ')).toEqual(['Market']);
+    expect(findNames(names, '')).toEqual(names);
+  });
+
+  it('leaves out the name that is already typed', () => {
+    expect(findNames(names, 'Market')).toEqual([]);
+    expect(findNames(names, 'market')).toEqual(['Market']);
+  });
+
+  it('shows only the first ones', () => {
+    expect(findNames([...Array(20).keys()].map(String), '')).toHaveLength(7);
+  });
+});
 
 describe('suggestions', () => {
   it('takes the category of the last transaction with the description', () => {

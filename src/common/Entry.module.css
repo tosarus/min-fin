@@ -2,13 +2,20 @@
   font-weight: 500;
 }
 
-.pending {
+.pending,
+.tag {
   display: inline-block;
-  padding: 1px 8px;
+  padding: 0 7px;
+  border: 1px solid var(--color-tag);
   border-radius: 6px;
   background: var(--color-tag);
   color: var(--color-text-secondary);
   font-size: 12px;
+}
+
+.tag {
+  border-color: var(--color-border);
+  background: none;
 }
 
 .secondary {
