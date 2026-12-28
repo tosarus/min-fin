@@ -199,7 +199,7 @@ On a phone, or when there's no room for the columns, the same component shows th
 - [x] Remove `@mui/*`, `@emotion/*`, `src/muiTheme.ts`, the unused `LoadingDots` and any leftover styles.
 - [x] Update the icons and the color in `manifest.json` and `index.html` (done early). The header gets the new logo in step 2.
 - [x] Compare the download size. The main script is now 1,136 kB, or 368 kB compressed. Before the refresh it was 774 kB, or 246 kB compressed. That's accepted: loading Settings and Budgets only when they're opened would save about 7 kB.
-- [ ] Run `yarn audit` in the codespace.
+- [ ] Check the result of `yarn audit` in GitHub Actions.
 - [x] Raise the version in `package.json`, to 0.3.0.
 
 ## Checks before release
@@ -218,7 +218,7 @@ By hand on PPE, **on a computer and on your phone**:
 - [ ] Use the transaction editor with the keyboard only.
 - [ ] Scroll and page through an account with many transactions.
 - [ ] Type a date on a computer, such as `12/24/2026`, and pick one on your phone.
-- [ ] Import a CSV, export the transactions and switch workbooks.
+- [ ] Export the transactions, import the file into a new workbook and switch workbooks.
 
 **Going back:** nothing in the database changes, so redeploying the previous version is enough.
 

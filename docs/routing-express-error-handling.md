@@ -31,12 +31,10 @@ Both error paths converge on `handleErrors`:
 Our `AppError extends HttpError` (`server/errors.ts`) carries `httpCode`, so both
 paths yield the right 4xx status.
 
-## Uploads (as of 0.8.0)
+## Uploads
 
-`makeRouter` passes `uploadLimits` (5 MB, one file) to the library's multer. Upload
-errors reach `handleErrors` with a proper status: 413 for a file over the limit, 400
-for a missing file, a wrong field name or a malformed form (all were 500 before).
-`limitUploadSize` stays as an early `Content-Length` check.
+The app has no file uploads. `multer` stays in `package.json` only because the library
+loads it at start. A new upload route should set `uploadLimits` in `makeRouter`.
 
 ## History: the limitation this replaced (≤ 0.6.4)
 

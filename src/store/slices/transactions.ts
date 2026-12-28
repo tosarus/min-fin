@@ -1,6 +1,6 @@
 import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { CashFlow, ImportTransaction, Transaction, WorldUpdate } from '../../types';
+import { CashFlow, ExportedWorkbook, Transaction, WorldUpdate } from '../../types';
 import { TransactionClient } from '../clients';
 import { callApi } from '../sagaCallers';
 import { applyWorldUpdate } from './actions';
@@ -54,11 +54,8 @@ const { saga, actions } = createSliceSaga({
     *removeTransaction({ payload: { workbookId, id } }: PayloadAction<{ workbookId: string; id: string }>) {
       yield callApi(applyWorldUpdate, 'Removing transaction', () => new TransactionClient().remove(workbookId, id));
     },
-    *importTransactionsCsv({ payload: { workbookId, file } }: PayloadAction<{ workbookId: string; file: File }>) {
-      yield callApi(applyWorldUpdate, 'Importing transactions', () => new TransactionClient().importCsv(workbookId, file));
-    },
-    *importTransactions({ payload: { workbookId, raw } }: PayloadAction<{ workbookId: string; raw: ImportTransaction[] }>) {
-      yield callApi(applyWorldUpdate, 'Importing transactions', () => new TransactionClient().import(workbookId, raw));
+    *importTransactions({ payload: { workbookId, file } }: PayloadAction<{ workbookId: string; file: ExportedWorkbook }>) {
+      yield callApi(applyWorldUpdate, 'Importing transactions', () => new TransactionClient().import(workbookId, file));
     },
   },
   sagaType: SagaType.TakeLatest,

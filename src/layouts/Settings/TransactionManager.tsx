@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { DownloadOutlined, SyncOutlined, UploadOutlined } from '@ant-design/icons';
 import { DownloadButton, OpenFileButton } from '../../common';
 import { Actions, Selectors } from '../../store';
-import { ImportTransaction } from '../../types';
+import { ExportedWorkbook, MAX_IMPORT_SIZE } from '../../types';
 import { Section } from './Section';
 import styles from './Settings.module.css';
 
@@ -18,23 +18,21 @@ export const TransactionManager = () => {
     }
   };
 
-  const handleCsv = (file: File) => {
-    if (workbook) {
-      dispatch(Actions.importTransactionsCsv({ workbookId: workbook.id, file }));
-    }
-  };
-
   const handleJson = (result?: string) => {
     if (workbook && result) {
-      let raw: ImportTransaction[];
+      let file: ExportedWorkbook;
       try {
-        raw = JSON.parse(result);
+        file = JSON.parse(result);
       } catch {
         dispatch(Actions.reportError("Importing transactions: the file isn't valid JSON"));
         return;
       }
-      dispatch(Actions.importTransactions({ workbookId: workbook.id, raw }));
+      dispatch(Actions.importTransactions({ workbookId: workbook.id, file }));
     }
+  };
+
+  const handleTooLarge = () => {
+    dispatch(Actions.reportError(`Importing transactions: the file is over ${MAX_IMPORT_SIZE / 1024 / 1024} MB`));
   };
 
   const handleExport = () => {
@@ -50,11 +48,13 @@ export const TransactionManager = () => {
         <Button icon={<SyncOutlined />} onClick={handleUpdateCashFlows}>
           Update cash flows
         </Button>
-        <OpenFileButton accept=".json" icon={<UploadOutlined />} onText={handleJson}>
+        <OpenFileButton
+          accept=".json"
+          icon={<UploadOutlined />}
+          maxSize={MAX_IMPORT_SIZE}
+          onText={handleJson}
+          onTooLarge={handleTooLarge}>
           Import transactions
-        </OpenFileButton>
-        <OpenFileButton accept=".csv" icon={<UploadOutlined />} onFile={handleCsv}>
-          Import from Mint CSV
         </OpenFileButton>
         <DownloadButton
           icon={<DownloadOutlined />}

@@ -65,8 +65,7 @@ To fill or refresh it with a copy of production, run this in a codespace:
 
 ### Known limitations
 
-- **Removed bank accounts and cards.** Their transactions can't be deleted, and changing the amount of one doesn't update the category history. When fixing the delete, leave editing alone: the leftover `cash_flows` rows still feed the category history.
-- **Import.** Refunds are imported as spending, exported opening balances change sign, and an account without any transfer makes the import fail.
+- **Export and import.** The file holds the accounts and transactions of the active workbook, but no budgets, so it doesn't replace a database backup. Import needs an empty workbook and a file of at most 5 MB. Files from versions before 0.3.0 can't be imported.
 - **Request limit.** The API allows 100 requests per 15 minutes from one address, see `rateLimit` in `server/config.ts`.
 
 ### Credits

@@ -18,6 +18,9 @@ jobs:
           cache: yarn
       # fails when yarn.lock doesn't match package.json
       - run: yarn install --frozen-lockfile
+      # only a warning, because a new finding can come up without any change here
+      - run: yarn audit
+        continue-on-error: true
       - run: yarn lint
       - run: yarn test
       # includes the type checks

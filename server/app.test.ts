@@ -3,6 +3,7 @@ import { AddressInfo } from 'net';
 import 'reflect-metadata';
 import { Container } from 'typedi';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { MAX_IMPORT_SIZE } from '@shared/calcs';
 import createApp from './app';
 import { writeSession } from './auth';
 import createConfig from './config';
@@ -61,6 +62,18 @@ describe('createApp', () => {
       expect(await status('GET', path, {})).toBe(401);
     }
   );
+
+  it('refuses an import that is too large', async () => {
+    const send = async (size: number, headers = {}) => {
+      const body = JSON.stringify('x'.repeat(size - 2));
+      // a stream has no Content-Length, so the server has to count
+      const stream = new Blob([body]).stream();
+      const init = { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, duplex: 'half' };
+      return (await fetch(`${base}/api/transactions/${ID}/import`, { ...init, body: stream } as RequestInit)).status;
+    };
+    expect(await send(MAX_IMPORT_SIZE + 1)).toBe(413);
+    expect(await send(MAX_IMPORT_SIZE + 1, { cookie })).toBe(413);
+  });
 
   it('allows profile pictures from Google and keeps the other security rules', async () => {
     const policy = (await fetch(base + '/api/workbooks')).headers.get('content-security-policy')?.split(';');

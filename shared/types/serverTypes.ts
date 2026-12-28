@@ -111,16 +111,29 @@ interface WorldUpdate_ {
 
 export type WorldUpdate = Partial<WorldUpdate_>;
 
-export interface ImportTransaction {
+export interface ExportedAccount {
+  /** Number within the file. */
+  id: number;
+  name: string;
+  type: AccountType;
+}
+
+export interface ExportedTransaction {
   date: string;
-  descr: string;
-  detail: string;
-  amount: number;
-  type: string;
-  category: string;
-  account: string;
-  // missing in CSV files and older exports
+  type: TransactionType;
+  description: string;
+  amount: string;
+  from: number;
+  to: number;
+  // left out when empty
+  detail?: string;
+  tag?: string;
   pending?: boolean;
   recurring?: boolean;
-  tag?: string;
+}
+
+/** Content of an exported file. */
+export interface ExportedWorkbook {
+  accounts: ExportedAccount[];
+  transactions: ExportedTransaction[];
 }

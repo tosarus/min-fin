@@ -1,5 +1,6 @@
 import path from 'path';
 import { config as dotenvConfig } from 'dotenv';
+import { MAX_IMPORT_SIZE } from '@shared/calcs';
 import { AuthConfig } from './auth';
 
 export type Configuration = {
@@ -101,7 +102,7 @@ const createConfig = (): Configuration => {
   // express body parser
   const bodyParserJson = {
     type: ['application/json', 'application/csp-report'],
-    limit: '5mb',
+    limit: MAX_IMPORT_SIZE,
   };
 
   // postgres

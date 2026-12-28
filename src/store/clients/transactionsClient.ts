@@ -1,4 +1,4 @@
-import { ImportTransaction, Transaction, WorldUpdate } from '../../types';
+import { ExportedWorkbook, Transaction, WorldUpdate } from '../../types';
 import { BaseClient } from './baseClient';
 
 export class TransactionClient extends BaseClient {
@@ -18,17 +18,11 @@ export class TransactionClient extends BaseClient {
     return this.delete(`/api/transactions/${workbookId}/${id}`);
   }
 
-  export(workbookId: string): Promise<ImportTransaction[]> {
+  export(workbookId: string): Promise<ExportedWorkbook> {
     return this.getJson(`/api/transactions/${workbookId}/export`);
   }
 
-  import(workbookId: string, raw: ImportTransaction[]): Promise<WorldUpdate> {
-    return this.postJson(`/api/transactions/${workbookId}/import`, raw);
-  }
-
-  importCsv(workbookId: string, file: File): Promise<WorldUpdate> {
-    const formData = new FormData();
-    formData.append('trans', file, file.name);
-    return this.postForm(`/api/transactions/${workbookId}/importCsv`, formData);
+  import(workbookId: string, file: ExportedWorkbook): Promise<WorldUpdate> {
+    return this.postJson(`/api/transactions/${workbookId}/import`, file);
   }
 }

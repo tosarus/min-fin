@@ -2,66 +2,47 @@ import { describe, expect, it } from 'vitest';
 import { Account, AccountType, Transaction, TransactionType } from '../types';
 import { toExport } from './export';
 
-const account = (id: string, type: AccountType) => ({ id, name: id.toUpperCase(), type }) as Account;
 const accounts = [
-  account('bank', AccountType.Banking),
-  account('visa', AccountType.Credit),
-  account('food', AccountType.Expense),
-  account('work', AccountType.Income),
-  account('start', AccountType.Opening),
-];
+  { id: 'a', name: 'Visa', type: AccountType.Credit },
+  { id: 'b', name: 'Food', type: AccountType.Expense },
+] as Account[];
 
-const transaction = (type: TransactionType, account_from: string, account_to: string, more: Partial<Transaction> = {}) =>
+const transaction = (order: number, more: Partial<Transaction> = {}) =>
   ({
-    type,
-    account_from,
-    account_to,
+    order,
+    type: TransactionType.Expense,
+    account_from: 'a',
+    account_to: 'b',
     date: '2026-12-05',
-    description: 'name',
-    amount: '$1,050.20',
+    description: `name ${order}`,
+    amount: '-$1,050.20',
+    detail: '',
+    tag: '',
     pending: false,
     recurring: false,
     ...more,
   }) as Transaction;
 
-const row = {
-  date: '2026-12-05',
-  descr: 'name',
-  detail: '',
-  amount: 1050.2,
-  pending: false,
-  recurring: false,
-  tag: '',
-};
+const row = { type: TransactionType.Expense, date: '2026-12-05', amount: '-$1,050.20', from: 1, to: 2 };
 
 describe('toExport', () => {
-  it('names the account and the category', () => {
-    expect(toExport(accounts, [transaction(TransactionType.Expense, 'visa', 'food')])).toEqual([
-      { ...row, type: 'debit', category: 'FOOD', account: 'VISA' },
-    ]);
-    expect(toExport(accounts, [transaction(TransactionType.Income, 'work', 'bank')])).toEqual([
-      { ...row, type: 'credit', category: 'WORK', account: 'BANK' },
-    ]);
-  });
-
-  it('writes both halves of a transfer', () => {
-    expect(toExport(accounts, [transaction(TransactionType.Transfer, 'bank', 'visa')])).toEqual([
-      { ...row, type: 'debit', category: 'Transfer', account: 'BANK' },
-      { ...row, type: 'credit', category: 'Transfer', account: 'VISA' },
-    ]);
-  });
-
-  it('writes the direction of an opening balance as the type', () => {
-    const opening = (amount: string) => transaction(TransactionType.Opening, 'start', 'visa', { amount });
-    expect(toExport(accounts, [opening('$5.00'), opening('-$5.00')])).toEqual([
-      { ...row, amount: 5, type: 'credit', category: 'Transfer', account: 'VISA' },
-      { ...row, amount: 5, type: 'debit', category: 'Transfer', account: 'VISA' },
-    ]);
+  it('numbers the accounts and leaves out what is empty', () => {
+    expect(toExport(accounts, [transaction(1)])).toEqual({
+      accounts: [
+        { id: 1, name: 'Visa', type: AccountType.Credit },
+        { id: 2, name: 'Food', type: AccountType.Expense },
+      ],
+      transactions: [{ ...row, description: 'name 1' }],
+    });
   });
 
   it('keeps the details, the tags and the marks', () => {
     const more = { detail: 'two', tag: 'trip,family', pending: true, recurring: true };
-    const [expense] = toExport(accounts, [transaction(TransactionType.Expense, 'visa', 'food', more)]);
-    expect(expense).toMatchObject(more);
+    expect(toExport(accounts, [transaction(1, more)]).transactions[0]).toEqual({ ...row, description: 'name 1', ...more });
+  });
+
+  it('lists the transactions in the order they were added', () => {
+    const { transactions } = toExport(accounts, [transaction(3), transaction(1), transaction(2)]);
+    expect(transactions.map((trans) => trans.description)).toEqual(['name 1', 'name 2', 'name 3']);
   });
 });

@@ -38,11 +38,6 @@ export abstract class BaseClient {
     await this.sendRequest(url, undefined, 'delete');
   }
 
-  protected async postForm<TRet>(url: string, body: FormData): Promise<TRet> {
-    const response = await this.sendRequest(url, body);
-    return (await response.json()) as TRet;
-  }
-
   protected async postJson<T, TRet = T>(url: string, body: Partial<T>): Promise<TRet> {
     const response = await this.sendRequest(url, JSON.stringify(body));
     return (await response.json()) as TRet;
@@ -57,11 +52,11 @@ export abstract class BaseClient {
     return (await response.json()) as TRet;
   }
 
-  private async sendRequest(url: string, body?: string | FormData, method?: string) {
+  private async sendRequest(url: string, body?: string, method?: string) {
     // the browser adds the session cookie by itself
     const response = await fetch(url, {
       method: method || (body ? 'post' : 'get'),
-      headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body,
     });
     if (!response.ok) {

@@ -200,7 +200,7 @@ api.delete('/budgets/:workbook_id/:id', (req, res) => {
 
 api.get('/transactions/:workbook_id/export', (req, res) => {
   const { workbook_id } = req.params;
-  res.json(toExport(data.accounts, inWorkbook(data.transactions, workbook_id)));
+  res.json(toExport(inWorkbook(data.accounts, workbook_id), inWorkbook(data.transactions, workbook_id)));
 });
 
 api.post('/transactions/:workbook_id/cashflows', (req, res) => {

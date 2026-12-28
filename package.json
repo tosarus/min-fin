@@ -31,7 +31,6 @@
     "vite": "^7.3.8"
   },
   "dependencies": {
-    "@fast-csv/parse": "^5.0.5",
     "@tosarus/routing-express": "0.8.0",
     "body-parser": "^2.4.0",
     "compression": "^1.8.2",
@@ -58,7 +57,6 @@
     "@types/jsonwebtoken": "^9.0.4",
     "@types/module-alias": "^2.0.1",
     "@types/morgan": "^1.9.10",
-    "@types/multer": "^2.3.0",
     "@types/node": "^24.10.2",
     "@types/pg": "^8.15.6",
     "@types/react": "^19.2.7",

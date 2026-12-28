@@ -149,7 +149,7 @@ Do B1 first. Then create the service from the GitHub repository, branch `master`
 - [x] The footer shows the deployed commit.
 - [x] Reload the page and still be signed in, then sign out.
 - [x] Sign in with a second Google account that isn't approved, and see only "Please contact site administration".
-- [ ] Import a CSV file.
+- [ ] Import an exported file.
 - [x] Restart the service and check that it starts cleanly and you're still signed in.
 
 ### A6. While both run

@@ -1,11 +1,11 @@
 import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { ImportTransaction } from '../../types';
+import { ExportedWorkbook } from '../../types';
 import { TransactionClient } from '../clients';
 import { callApi } from '../sagaCallers';
 
 const initialState = {
-  transactions: null as ImportTransaction[] | null,
+  transactions: null as ExportedWorkbook | null,
 };
 
 const {
@@ -16,7 +16,7 @@ const {
   name: 'downloads',
   initialState: initialState,
   reducers: {
-    exportTransactionsDone(state, { payload: transactions }: PayloadAction<ImportTransaction[]>) {
+    exportTransactionsDone(state, { payload: transactions }: PayloadAction<ExportedWorkbook>) {
       state.transactions = transactions;
     },
     clearExportedTransactions(state) {
