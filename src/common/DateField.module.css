@@ -2,3 +2,26 @@
 .date::-webkit-date-and-time-value {
   text-align: left;
 }
+
+.container {
+  position: relative;
+}
+
+/* the button doesn't make the field higher */
+.container button {
+  margin: -4px -6px -4px 0;
+}
+
+.container input {
+  font-variant-numeric: tabular-nums;
+}
+
+/* only there to open the browser's calendar below the field */
+.calendar {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

@@ -60,10 +60,35 @@ export const getPopularNames = (latestFlows: CashFlow[], ...accountIds: string[]
   return [...counts].sort(([, a], [, b]) => b - a).map(([name]) => name);
 };
 
-/** The first names that contain the typed text, without the one that is already typed. */
-export const findNames = (names: string[], text: string): string[] => {
+/**
+ * Descriptions to find by typing: the ones of the account, then the ones of other accounts. For a card, transfers
+ * between other accounts are left out, because they would replace the account.
+ */
+export const getOtherNames = (
+  latestFlows: CashFlow[],
+  suggestions: Map<string, Suggestion>,
+  account: string,
+  accountType?: AccountType
+): string[] => {
+  const keepsAccount = (name: string) => {
+    const suggestion = suggestions.get(name);
+    return suggestion?.type !== TransactionType.Transfer || [suggestion.from, suggestion.to].includes(account);
+  };
+  const allNames = getPopularNames(latestFlows);
+  return [
+    ...getPopularNames(latestFlows, account),
+    ...(accountType === AccountType.Credit ? allNames.filter(keepsAccount) : allNames),
+  ];
+};
+
+/**
+ * The first names that contain the typed text, without the one that is already typed.
+ * The other names come after the first ones, and only when something is typed.
+ */
+export const findNames = (names: string[], otherNames: string[], text: string): string[] => {
   const typed = text.trim().toLowerCase();
-  return names.filter((name) => name !== text && name.toLowerCase().includes(typed)).slice(0, MAX_NAMES);
+  const searched = typed ? [...new Set([...names, ...otherNames])] : names;
+  return searched.filter((name) => name !== text && name.toLowerCase().includes(typed)).slice(0, MAX_NAMES);
 };
 
 const suggestAccounts = ({ account }: Contract, { type, from, to }: Suggestion, accountType?: AccountType) => {

@@ -34,7 +34,7 @@ const isNumber = (part: string) => /^\$?(\d{1,3}(,\d{3})+|\d+)?(\.\d*)?$/.test(p
  */
 function tokenize(input: string): string[] {
   const expression = input.replace(/[x×]/gi, '*'); // 3x12.99 is the same as 3*12.99
-  const parts = expression.match(/[$\d.,]+|[-+*/()]|\s+/g);
+  const parts = expression.match(/\$-(?=[\d.])|[$\d.,]+|[-+*/()]|\s+/g);
   if (!parts || parts.join('') !== expression) {
     throw new Error("couldn't parse expression");
   }
@@ -48,7 +48,8 @@ function tokenize(input: string): string[] {
       tokens.push(sign + part.replace(/[$,]/g, ''));
       sign = '';
       afterValue = true;
-    } else if (part === '-' && !afterValue && !sign) {
+    } else if ((part === '-' || part === '$-') && !afterValue && !sign) {
+      // $-300 is the same as -$300
       sign = '-';
     } else if (!sign && (part === '(' ? !afterValue : afterValue && (part === ')' || operators[part]))) {
       tokens.push(part);

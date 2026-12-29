@@ -10,13 +10,19 @@ interface EntryNameProps {
 
 const EntryName = ({ name, pending, tags = [] }: EntryNameProps) => (
   <div className={styles.name}>
-    {name} {pending && <span className={styles.pending}>Pending</span>}
+    {name}
     {tags.map((tag) => (
       <React.Fragment key={tag}>
         {' '}
         <span className={styles.tag}>{tag}</span>
       </React.Fragment>
     ))}
+    {pending && (
+      <>
+        {' '}
+        <span className={styles.pending}>Pending</span>
+      </>
+    )}
   </div>
 );
 

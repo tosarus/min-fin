@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AccountType, CashFlow, dateOrderCompare, FlowDirection, TransactionType } from '../../types';
 import { Contract } from './Contract';
-import { applySuggestion, buildSuggestions, findNames, getPopularNames } from './suggestions';
+import { applySuggestion, buildSuggestions, findNames, getOtherNames, getPopularNames } from './suggestions';
 
 // avoids a loading cycle: the utils import parseTags from this folder
 vi.mock('../utils', () => ({ positiveAmount: (amount: string) => amount.replace('-', '') }));
@@ -84,22 +84,56 @@ describe('getPopularNames', () => {
   });
 });
 
+describe('getOtherNames', () => {
+  const payment = flow('checking', 'visa', { type: Transfer, description: 'Payment' });
+  const saving = flow('checking', 'savings', { type: Transfer, description: 'To savings' });
+  const flows = [
+    ...[payment, opposite(payment), saving, opposite(saving)],
+    flow('checking', 'food', { description: 'Market' }),
+    flow('visa', 'gifts', { description: 'Toy Store' }),
+  ];
+  const getNames = (account: string, accountType?: AccountType) => [
+    ...new Set(getOtherNames(flows, buildSuggestions(flows), account, accountType)),
+  ];
+
+  it('starts with the names of the account, and leaves out transfers between other accounts for a card', () => {
+    expect(getNames('visa', Credit)).toEqual(['Payment', 'Toy Store', 'Market']);
+    expect(getNames('checking', Banking)).toEqual(['Payment', 'To savings', 'Market', 'Toy Store']);
+  });
+
+  it('has transfers between other accounts for a bank account', () => {
+    expect(getNames('cash', Banking)).toEqual(['Payment', 'To savings', 'Market', 'Toy Store']);
+  });
+
+  it('has all names without an account', () => {
+    expect(getNames('')).toEqual(['Payment', 'To savings', 'Market', 'Toy Store']);
+  });
+});
+
 describe('findNames', () => {
   const names = ['Corner Grocery', 'Market', 'Corner Cafe'];
 
   it('keeps the order and ignores upper and lower case', () => {
-    expect(findNames(names, 'corner')).toEqual(['Corner Grocery', 'Corner Cafe']);
-    expect(findNames(names, 'ket ')).toEqual(['Market']);
-    expect(findNames(names, '')).toEqual(names);
+    expect(findNames(names, [], 'corner')).toEqual(['Corner Grocery', 'Corner Cafe']);
+    expect(findNames(names, [], 'ket ')).toEqual(['Market']);
+    expect(findNames(names, [], '')).toEqual(names);
   });
 
   it('leaves out the name that is already typed', () => {
-    expect(findNames(names, 'Market')).toEqual([]);
-    expect(findNames(names, 'market')).toEqual(['Market']);
+    expect(findNames(names, [], 'Market')).toEqual([]);
+    expect(findNames(names, [], 'market')).toEqual(['Market']);
+  });
+
+  it('adds the names from other accounts after the own ones, only when something is typed', () => {
+    const otherNames = ['Corner Bakery', 'Corner Cafe', 'Toy Store'];
+    expect(findNames(names, otherNames, 'corner')).toEqual(['Corner Grocery', 'Corner Cafe', 'Corner Bakery']);
+    expect(findNames(names, otherNames, 'toy')).toEqual(['Toy Store']);
+    expect(findNames(names, otherNames, '')).toEqual(names);
+    expect(findNames(names, otherNames, ' ')).toEqual(names);
   });
 
   it('shows only the first ones', () => {
-    expect(findNames([...Array(20).keys()].map(String), '')).toHaveLength(7);
+    expect(findNames([...Array(20).keys()].map(String), [], '')).toHaveLength(7);
   });
 });
 

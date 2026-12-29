@@ -15,7 +15,7 @@ import {
 } from '../utils';
 import { Contract, parseTags, withCalculatedAmount } from './Contract';
 import { DescriptionInput } from './DescriptionInput';
-import { applySuggestion, buildSuggestions, getPopularNames } from './suggestions';
+import { applySuggestion, buildSuggestions, getOtherNames, getPopularNames } from './suggestions';
 
 interface ContractEditorProps {
   contract: Contract;
@@ -45,6 +45,9 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
       if (!values.account) {
         errors.account = 'Required';
       }
+      if (!values.date) {
+        errors.date = 'Required';
+      }
       if (!values.description) {
         errors.description = 'Required';
       }
@@ -64,6 +67,12 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
     [latestFlows, values.account, values.otherAccount]
   );
 
+  const accountType = getAccountType(accounts, values.account);
+  const otherNames = useMemo(
+    () => getOtherNames(latestFlows, suggestions, values.account, accountType),
+    [latestFlows, suggestions, values.account, accountType]
+  );
+
   // changes the values in one step, so that they are validated together
   const update = (changed: Partial<Contract>) => {
     Object.keys(changed).forEach((name) => formik.setFieldTouched(name, true, false));
@@ -81,7 +90,7 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
     }
     const suggestion = suggestions.get(description);
     if (suggestion) {
-      formik.setValues(applySuggestion({ ...values, description }, suggestion, getAccountType(accounts, values.account)));
+      formik.setValues(applySuggestion({ ...values, description }, suggestion, accountType));
     }
   };
 
@@ -131,6 +140,7 @@ export const ContractEditor = ({ contract, onClose, onSubmit, onRemove }: Contra
           error={errors.description}
           id="description"
           names={names}
+          otherNames={otherNames}
           onBlur={handleDescriptionBlur}
           onChange={(description) => formik.setFieldValue('description', description)}
           onSelect={handleDescription}

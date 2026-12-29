@@ -118,16 +118,25 @@ describe('calculateAmount', () => {
     ['0', '$0.00'],
     ['12.5', '$12.50'],
     ['-$5.00', '-$5.00'],
+    ['$-300', '-$300.00'],
+    ['$-1,200.50', '-$1,200.50'],
     ['$1,200', '$1,200.00'],
   ])('formats the plain amount %s', (text, amount) => {
     expect(calculateAmount(text)).toEqual({ amount });
+  });
+
+  it('calculates with an amount that has the sign after the $', () => {
+    expect(calculateAmount('5+$-3')).toEqual({ amount: '$2.00', formula: '$5.00 + -$3.00' });
   });
 
   it('returns the formula with the result', () => {
     expect(calculateAmount('1,200+50')).toEqual({ amount: '$1,250.00', formula: '$1,200.00 + $50.00' });
   });
 
-  it.each(['', ' ', '5+6+', '(5+6', 'abc', '10/0', '1.2.3'])('has no result for "%s"', (text) => {
-    expect(calculateAmount(text)).toBeUndefined();
-  });
+  it.each(['', ' ', '5+6+', '(5+6', 'abc', '10/0', '1.2.3', '$-', '-$-5', '5$-3', '5 $-3'])(
+    'has no result for "%s"',
+    (text) => {
+      expect(calculateAmount(text)).toBeUndefined();
+    }
+  );
 });
