@@ -4,8 +4,8 @@
 
 Find transactions without paging through the whole list.
 
-- A search field above the list of all transactions, on the Accounts start page. It looks in the description, details, tags, amount, account and category.
-- Filters for dates, account or category, and tag.
+- [x] A search field above every list of transactions: all of them, an account's and a category's. It looks in the description, details, tags, amount, account and category.
+- [ ] Filters for dates, account or category, and tag.
 - No server or database changes: all transactions are already loaded in the browser.
 
 ## Sync with real bank accounts

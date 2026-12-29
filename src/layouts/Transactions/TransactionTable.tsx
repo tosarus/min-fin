@@ -4,6 +4,7 @@ import { AmountSpan, DataColumn, DataTable, EntryCard, EntryDescription } from '
 import { Selectors } from '../../store';
 import { Transaction, dateOrderCompare, TransactionType } from '../../types';
 import { parseTags } from '../Contract';
+import { useSearch } from '../useSearch';
 import { formatShortDate, getDisplayName, negateAmount } from '../utils';
 
 interface TransactionTableProps {
@@ -17,6 +18,7 @@ export const TransactionTable = ({ onAdd, onEdit }: TransactionTableProps) => {
   const sortedTransactions = useMemo(() => [...transactions].sort(dateOrderCompare), [transactions]);
 
   const getName = (accountId: string) => getDisplayName(accountMap.get(accountId));
+  const { found, search } = useSearch('all', sortedTransactions, (tr) => [getName(tr.account_from), getName(tr.account_to)]);
 
   const columns: DataColumn<Transaction>[] = [
     { title: 'Date', narrow: true, render: (tr) => formatShortDate(tr.date) },
@@ -47,11 +49,12 @@ export const TransactionTable = ({ onAdd, onEdit }: TransactionTableProps) => {
     <DataTable
       columns={columns}
       isMuted={() => false}
-      items={sortedTransactions}
+      items={found}
       listId="all"
       onAdd={onAdd}
       onEdit={onEdit}
       renderCard={renderCard}
+      search={search}
       title="Transactions"
     />
   );

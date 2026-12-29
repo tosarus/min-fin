@@ -3,6 +3,7 @@ import { Button, Pagination } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import styles from './DataTable.module.css';
 import { FloatingButton } from './FloatingButton';
+import { SearchField } from './SearchField';
 import { getCurrentPage, getPageItems, PAGE_SIZES, Paging } from './paging';
 import { useIsNarrow } from './useIsNarrow';
 import { useIsPhone } from './useMediaQuery';
@@ -28,11 +29,15 @@ interface DataTableProps<T> {
   onEdit: (item: T) => void;
   /** One item when there's no room for columns, as on a phone. The table is a list then. */
   renderCard: (item: T) => React.ReactNode;
+  /** The items are the found ones. */
+  search: { value: string; onChange: (value: string) => void };
   title: string;
 }
 
 export function DataTable<T>(props: DataTableProps<T>) {
-  const { columns, isMuted, items, listId, onAdd, onEdit, renderCard, title } = props;
+  const { columns, isMuted, items, onAdd, onEdit, renderCard, search, title } = props;
+  const searched = search.value.trim();
+  const listId = `${props.listId} ${searched}`;
   const isPhone = useIsPhone();
   const card = useRef<HTMLElement>(null);
   const isNarrow = useIsNarrow(card, MIN_TABLE_WIDTH);
@@ -57,13 +62,19 @@ export function DataTable<T>(props: DataTableProps<T>) {
 
   const rowClass = (item: T) => `${styles.row} ${isMuted(item) ? styles.muted : ''}`;
 
+  const searchField = <SearchField label={`Search ${title.toLowerCase()}`} {...search} />;
+
   return (
     <section className={styles.card} ref={card}>
       {isPhone ? (
-        <FloatingButton onClick={onAdd}>Add</FloatingButton>
+        <>
+          <FloatingButton onClick={onAdd}>Add</FloatingButton>
+          {searchField}
+        </>
       ) : (
         <div className={styles.header}>
           <h2>{title}</h2>
+          {searchField}
           <Button icon={<PlusOutlined />} onClick={onAdd} type="primary">
             Add
           </Button>
@@ -119,7 +130,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
         pageSize={pageSize}
         pageSizeOptions={PAGE_SIZES}
         showSizeChanger
-        showTotal={(total, [from, to]) => (total ? `${from}–${to} of ${total}` : 'Nothing here yet')}
+        showTotal={(total, [from, to]) =>
+          total ? `${from}–${to} of ${total}` : searched ? 'Nothing found' : 'Nothing here yet'
+        }
         simple={isList}
         size={isPhone ? 'large' : 'small'}
         total={items.length}

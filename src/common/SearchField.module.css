@@ -1,0 +1,12 @@
+.search {
+  flex: 0 1 320px;
+  margin-left: auto;
+}
+
+@media (max-width: 767.98px) {
+  .search.search {
+    flex: none;
+    width: auto;
+    margin: 12px 16px;
+  }
+}

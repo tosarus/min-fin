@@ -6,6 +6,7 @@ import { Selectors } from '../../store';
 import { Account, CashFlow, dateOrderPendingCompare, getAssetAccountTypes } from '../../types';
 import { parseTags } from '../Contract';
 import { Routes } from '../listViews';
+import { useSearch } from '../useSearch';
 import { formatShortDate, getDisplayName, getFlowAccountFilter, parseMonth, withinMonthFilter } from '../utils';
 
 interface CashFlowTableProps {
@@ -23,6 +24,8 @@ export const CashFlowTable = ({ account, onAdd, onEdit }: CashFlowTableProps) =>
   const isAsset = getAssetAccountTypes().includes(account.type);
 
   const getCategory = (flow: CashFlow) => getDisplayName(accountMap.get(isAsset ? flow.other_account_id : flow.account_id));
+  // stays when going to another month
+  const { found, search } = useSearch(account.id, sortedCashFlows, (flow) => [getCategory(flow)]);
 
   const columns: DataColumn<CashFlow>[] = [
     { title: 'Date', narrow: true, render: (flow) => formatShortDate(flow.date) },
@@ -55,11 +58,12 @@ export const CashFlowTable = ({ account, onAdd, onEdit }: CashFlowTableProps) =>
     <DataTable
       columns={columns}
       isMuted={(flow) => flow.pending}
-      items={sortedCashFlows}
+      items={found}
       listId={`${account.id} ${month}`}
       onAdd={onAdd}
       onEdit={onEdit}
       renderCard={renderCard}
+      search={search}
       title="Transactions"
     />
   );
