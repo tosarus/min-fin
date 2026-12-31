@@ -2,7 +2,7 @@ import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { AccountType, BudgetAccount, WorldUpdate } from '../../types';
 import { BudgetsClient } from '../clients';
-import { callApi } from '../sagaCallers';
+import { callSave } from '../sagaCallers';
 import { applyWorldUpdate } from './actions';
 
 const initialState = null as BudgetAccount[] | null;
@@ -56,20 +56,20 @@ const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
     *saveBudget({ payload: { workbookId, budget } }: PayloadAction<{ workbookId: string; budget: Partial<BudgetAccount> }>) {
-      yield callApi(saveBudgetDone, 'Saving budget', () => new BudgetsClient().save(workbookId, budget));
+      yield callSave(saveBudgetDone, 'Saving budget', () => new BudgetsClient().save(workbookId, budget));
     },
     *removeBudget({ payload: { workbookId, id } }: PayloadAction<{ workbookId: string; id: string }>) {
-      yield callApi(removeBudgetDone, 'Removing budget', () => new BudgetsClient().remove(workbookId, id));
+      yield callSave(removeBudgetDone, 'Removing budget', () => new BudgetsClient().remove(workbookId, id));
     },
     *copyFromPrevious({
       payload: { workbookId, type, month },
     }: PayloadAction<{ workbookId: string; type: AccountType; month: string }>) {
-      yield callApi(applyWorldUpdate, 'Copying budgets from previous month', () =>
+      yield callSave(applyWorldUpdate, 'Copying budgets from previous month', () =>
         new BudgetsClient().copyFromPrevious(workbookId, type, month)
       );
     },
   },
-  sagaType: SagaType.TakeLatest,
+  sagaType: SagaType.TakeEvery,
 });
 
 const reducer = {

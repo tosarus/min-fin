@@ -2,7 +2,7 @@ import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { CashFlow, ExportedWorkbook, Transaction, WorldUpdate } from '../../types';
 import { TransactionClient } from '../clients';
-import { callApi } from '../sagaCallers';
+import { callSave } from '../sagaCallers';
 import { applyWorldUpdate } from './actions';
 
 const initialState = {
@@ -44,21 +44,21 @@ const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
     *updateCashFlows({ payload: id }: PayloadAction<string>) {
-      yield callApi(applyWorldUpdate, 'Updating cash flows', () => new TransactionClient().updateCashFlows(id));
+      yield callSave(applyWorldUpdate, 'Updating cash flows', () => new TransactionClient().updateCashFlows(id));
     },
     *saveTransaction({
       payload: { workbookId, trans },
     }: PayloadAction<{ workbookId: string; trans: Partial<Transaction> }>) {
-      yield callApi(applyWorldUpdate, 'Saving transaction', () => new TransactionClient().save(workbookId, trans));
+      yield callSave(applyWorldUpdate, 'Saving transaction', () => new TransactionClient().save(workbookId, trans));
     },
     *removeTransaction({ payload: { workbookId, id } }: PayloadAction<{ workbookId: string; id: string }>) {
-      yield callApi(applyWorldUpdate, 'Removing transaction', () => new TransactionClient().remove(workbookId, id));
+      yield callSave(applyWorldUpdate, 'Removing transaction', () => new TransactionClient().remove(workbookId, id));
     },
     *importTransactions({ payload: { workbookId, file } }: PayloadAction<{ workbookId: string; file: ExportedWorkbook }>) {
-      yield callApi(applyWorldUpdate, 'Importing transactions', () => new TransactionClient().import(workbookId, file));
+      yield callSave(applyWorldUpdate, 'Importing transactions', () => new TransactionClient().import(workbookId, file));
     },
   },
-  sagaType: SagaType.TakeLatest,
+  sagaType: SagaType.TakeEvery,
 });
 
 const { reducer: cashFlowsReducer } = createSlice({

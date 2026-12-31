@@ -4,7 +4,7 @@ import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { UserInfo, WorldUpdate } from '../../types';
 import { UsersClient } from '../clients';
-import { callApi } from '../sagaCallers';
+import { callApi, callSave } from '../sagaCallers';
 import { applyWorldUpdate, loadWorld } from './actions';
 
 const {
@@ -49,25 +49,31 @@ const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
     *inviteUser({ payload: email }: PayloadAction<string>) {
-      yield callApi(inviteUserDone, 'Inviting user', () => new UsersClient().invite(email));
+      yield callSave(inviteUserDone, 'Inviting user', () => new UsersClient().invite(email));
     },
-    *loadUserList() {
-      yield callApi(loadUserListDone, 'Loading user list', () => new UsersClient().list());
+    loadUserList: {
+      sagaType: SagaType.TakeLatest,
+      *fn() {
+        yield callApi(loadUserListDone, 'Loading user list', () => new UsersClient().list());
+      },
     },
-    *reloadWorld() {
-      yield callApi(loadWorld, 'Refreshing shared workbook', fetchWorld);
+    reloadWorld: {
+      sagaType: SagaType.TakeLatest,
+      *fn() {
+        yield callApi(loadWorld, 'Refreshing shared workbook', fetchWorld);
+      },
     },
     *removeUser({ payload: email }: PayloadAction<string>) {
-      yield callApi(loadWorld, 'Removing user', () => new UsersClient().remove(email));
+      yield callSave(loadWorld, 'Removing user', () => new UsersClient().remove(email));
     },
     *updateUser({ payload: user }: PayloadAction<Partial<UserInfo>>) {
       // another workbook comes with all its data
-      yield callApi(user.active_workbook ? loadWorld : applyWorldUpdate, 'Updating user', () =>
+      yield callSave(user.active_workbook ? loadWorld : applyWorldUpdate, 'Updating user', () =>
         new UsersClient().update(user)
       );
     },
   },
-  sagaType: SagaType.TakeLatest,
+  sagaType: SagaType.TakeEvery,
 });
 
 const { reducer: profileReducer } = createSlice({

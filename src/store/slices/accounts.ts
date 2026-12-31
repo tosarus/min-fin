@@ -2,7 +2,7 @@ import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Account, WorldUpdate } from '../../types';
 import { AccountsClient } from '../clients';
-import { callApi } from '../sagaCallers';
+import { callSave } from '../sagaCallers';
 import { applyWorldUpdate } from './actions';
 
 const initialState = null as Account[] | null;
@@ -56,16 +56,16 @@ const { saga, actions } = createSliceSaga({
   name,
   caseSagas: {
     *saveAccount({ payload: { workbookId, account } }: PayloadAction<{ workbookId: string; account: Partial<Account> }>) {
-      yield callApi(saveAccountDone, 'Saving account', () => new AccountsClient().save(workbookId, account));
+      yield callSave(saveAccountDone, 'Saving account', () => new AccountsClient().save(workbookId, account));
     },
     *removeAccount({ payload: { workbookId, id } }: PayloadAction<{ workbookId: string; id: string }>) {
-      yield callApi(applyWorldUpdate, 'Removing account', () => new AccountsClient().remove(workbookId, id));
+      yield callSave(applyWorldUpdate, 'Removing account', () => new AccountsClient().remove(workbookId, id));
     },
     *restoreAccount({ payload: { workbookId, account } }: PayloadAction<{ workbookId: string; account: Partial<Account> }>) {
-      yield callApi(applyWorldUpdate, 'Restoring account', () => new AccountsClient().restore(workbookId, account));
+      yield callSave(applyWorldUpdate, 'Restoring account', () => new AccountsClient().restore(workbookId, account));
     },
   },
-  sagaType: SagaType.TakeLatest,
+  sagaType: SagaType.TakeEvery,
 });
 
 const reducer = {

@@ -10,17 +10,7 @@ Find transactions without paging through the whole list.
 
 ## Sync with real bank accounts
 
-Get new transactions from the bank instead of typing them, where the bank allows it.
-
-- On demand for now: a "Sync" button on an account that is linked to a bank account. No automatic sync.
-- Gets only what's new since the last sync.
-- Then a reconciliation step: a list of the new bank transactions, each confirmed one by one. Balances change only after confirmation. For each one:
-  - **Add** it, with a category suggested from earlier transactions with the same description. It can be edited first.
-  - **Match** it to a transaction that was already typed in, suggested by amount and date.
-  - **Skip** it, so that it isn't offered again.
-- Unconfirmed transactions stay in the list for later.
-- Needs a service that connects to banks, such as Plaid or SimpleFIN. To check first: which of the banks it supports, the price, and read-only access.
-- Needs database changes, for the link to the bank account, and for the bank's transactions and what was decided about each. The access key has to be stored safely on the server.
+Get new transactions from the bank instead of typing them, where the bank allows it. On demand, and each one is confirmed. See [plan-bank-sync.md](plan-bank-sync.md).
 
 ## History and trends
 
