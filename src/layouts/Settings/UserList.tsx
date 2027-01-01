@@ -25,7 +25,7 @@ export const UserList = ({ inviting, userList, onInviteEnd }: UserListProps) => 
 
   const handleRemove = () => {
     if (removed) {
-      dispatch(Actions.removeUser(removed.email));
+      dispatch(Actions.removeUser({ email: removed.email }));
     }
     setRemoved(undefined);
   };

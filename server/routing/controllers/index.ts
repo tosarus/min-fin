@@ -1,6 +1,7 @@
 import { AccountsController } from './AccountsController';
 import { AuthController } from './AuthController';
 import { AuthenticateController } from './AuthenticateController';
+import { BankController } from './BankController';
 import { BudgetsController } from './BudgetsController';
 import { PublicController } from './PublicController';
 import { TransactionsController } from './TransactionsController';
@@ -11,6 +12,7 @@ export const controllers = [
   AccountsController,
   AuthController,
   AuthenticateController,
+  BankController,
   BudgetsController,
   PublicController,
   TransactionsController,

@@ -3,6 +3,7 @@
 # Copies the production data into the PPE database, to test without touching the real data.
 # Both databases live in the same Render Postgres. Production is only read.
 # Everything in the PPE database is REPLACED.
+# Bank transactions are copied too, but not the access to the banks.
 #
 # Run it in a codespace, see "PPE" in README.md:
 #
@@ -84,20 +85,25 @@ prod -c "drop database if exists $PPE_DB with (force)" -c "create database $PPE_
 ppe -c "create schema if not exists \"$EXT_SCHEMA\"" -c "create extension \"uuid-ossp\" schema \"$EXT_SCHEMA\""
 pg_dump -Fc --no-acl --no-owner -t 'public.*' "$PROD_URL" |
   pg_restore --single-transaction --no-acl --no-owner -d "$PPE_URL"
+# PPE must not reach real banks. The tokens are encrypted with a secret that PPE doesn't have, but it doesn't need them
+HAS_BANKS=$(ppe -c "select to_regclass('public.bank_connections') is not null")
+if [[ $HAS_BANKS == t ]]; then
+  ppe -c "update bank_connections set access_token = ''"
+fi
 
 trap - ERR
 
 # --- compare every row ---
 
 echo 'Comparing...'
-# comments and the \restrict lines differ in every export
+# comments and the \restrict lines differ in every export, and the access to the banks was removed
 fingerprint() {
-  pg_dump -a -t 'public.*' "$1" | grep -vE '^(--|\\restrict|\\unrestrict|$)' | LC_ALL=C sort | sha256sum
+  pg_dump -a -t 'public.*' --exclude-table-data='public.bank_connections' "$1" | grep -vE '^(--|\\restrict|\\unrestrict|$)' | LC_ALL=C sort | sha256sum
 }
 PROD_SUM=$(fingerprint "$PROD_URL")
 PPE_SUM=$(fingerprint "$PPE_URL")
 [[ $PROD_SUM == "$PPE_SUM" ]] ||
   fail 'the copy differs. If production was used in the meantime that is normal, otherwise run this again.'
 
-echo "Done: \"$PPE_DB\" is the same as \"$PROD_DB\", $(ppe -c 'select count(*) from transactions') transactions."
+echo "Done: \"$PPE_DB\" is the same as \"$PROD_DB\" except for the access to banks, $(ppe -c 'select count(*) from transactions') transactions."
 echo 'Restart or deploy the PPE app, so that it applies the database updates of its branch.'

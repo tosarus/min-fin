@@ -1,5 +1,6 @@
 export * from './accountsClient';
 export * from './authClient';
+export * from './bankClient';
 export { ApiError } from './baseClient';
 export * from './budgetsClient';
 export * from './publicClient';

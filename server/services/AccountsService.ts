@@ -2,7 +2,13 @@ import { Service } from 'typedi';
 import { buildCashFlows, centsToStr, strToCents, updateAccounts } from '@shared/calcs';
 import { Account, AccountType, CashFlowId, getAssetAccountTypes, getPublicAccountTypes, WorldUpdate } from '@shared/types';
 import { AppError } from '../errors';
-import { AccountRepository, CashFlowRepository, TransactionRepository, WorkbookRepository } from '../repositories';
+import {
+  AccountRepository,
+  BankRepository,
+  CashFlowRepository,
+  TransactionRepository,
+  WorkbookRepository,
+} from '../repositories';
 import { BaseService } from './BaseService';
 import { InTransaction } from './InTransaction';
 
@@ -54,6 +60,7 @@ export class AccountsService extends BaseService {
 
     const accountRepo = this.resolve(AccountRepository);
     const updated = await accountRepo.update(workbookId, { id, type: AccountType.Removed });
+    await this.resolve(BankRepository).unlinkAccount(id);
     await accountRepo.removeIfUnused(workbookId, id);
     return { accounts: [updated] };
   }

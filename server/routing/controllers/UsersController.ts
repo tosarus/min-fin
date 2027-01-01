@@ -21,7 +21,7 @@ export class UsersController {
 
   // the email of the user is in the body, because addresses end up in the request log
   @Delete()
-  removeUser(@Email() email: string, @Body() user: Partial<UserInfo>) {
+  removeUser(@Email() email: string, @Body() user: Partial<UserInfo> & { anyway?: boolean }) {
     return this.users_.remove(email, user);
   }
 

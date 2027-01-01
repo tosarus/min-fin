@@ -51,7 +51,8 @@ describe('removing an account', () => {
 
   it('marks and deletes in one transaction, after taking the lock', async () => {
     await expect(remove()).resolves.toEqual({ accounts: [{ id: 'savings', type: 'removed', balance: '$10.00' }] });
-    expect(statements).toEqual(['BEGIN', 'lock', 'update', 'delete', 'COMMIT']);
+    // the select looks for a bank account that is synced with it
+    expect(statements).toEqual(['BEGIN', 'lock', 'update', 'select', 'delete', 'COMMIT']);
   });
 
   it('reports an account that does not exist', async () => {

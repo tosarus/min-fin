@@ -2,6 +2,7 @@ import React from 'react';
 import { Button, Menu } from 'antd';
 import { Link } from 'wouter';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { useAppInfo } from '../../common';
 import { listViewPages } from '../listViews';
 import styles from './App.module.css';
 import { useIsCurrentPage } from './useIsCurrentPage';
@@ -13,7 +14,7 @@ interface NavigationProps {
 
 export const Navigation = ({ expanded, toggleExpanded }: NavigationProps) => {
   const isCurrentPage = useIsCurrentPage();
-  const pages = listViewPages(true, true);
+  const pages = listViewPages(true, useAppInfo().bankSync);
 
   return (
     <nav aria-label="Pages" className={`${styles.navigation} ${expanded ? styles.navigationExpanded : ''}`}>

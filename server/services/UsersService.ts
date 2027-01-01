@@ -11,6 +11,7 @@ import {
   UserRepository,
   WorkbookRepository,
 } from '../repositories';
+import { BankService } from './BankService';
 import { BaseService } from './BaseService';
 import { InTransaction } from './InTransaction';
 import { WorkbooksService } from './WorkbooksService';
@@ -83,23 +84,35 @@ export class UsersService extends BaseService {
     return await this.getWorldUpdate(await repository.update(email, { name, active_workbook }));
   }
 
-  /** Deletes the user with all their own workbooks. Returns everything, because one of them may have been open. */
-  @InTransaction()
-  async remove(email: string, removed?: Partial<UserInfo>): Promise<WorldUpdate> {
+  /**
+   * Deletes the user with all their own workbooks. Returns everything, because one of them may have been open.
+   * With `anyway`, also if a bank can't be disconnected at Plaid. Nobody else can open their workbooks to do that.
+   */
+  async remove(email: string, removed?: Partial<UserInfo> & { anyway?: boolean }): Promise<WorldUpdate> {
     await this.checkAdmin(email);
     const user = await this.getOther(removed?.email ?? '');
     if (user.email === email) {
       throw AppError.badRequest("You can't remove yourself");
     }
+    // it calls Plaid, so it can't be part of the transaction
+    const ids = (await this.getOwnWorkbooks(user.email)).map((workbook) => workbook.id);
+    await new BankService(this.getManager()).disconnectAll(ids, removed?.anyway === true);
+    return await this.removeDisconnected(email, user.email);
+  }
+
+  @InTransaction()
+  private async removeDisconnected(email: string, removed: string): Promise<WorldUpdate> {
     const workbooks = new WorkbooksService(this.getManager());
-    for (const { id, owner } of await workbooks.getAll(user.email)) {
-      if (owner === user.email) {
-        await workbooks.remove(user.email, id);
-      }
+    for (const { id } of await this.getOwnWorkbooks(removed)) {
+      await workbooks.removeDisconnected(removed, id);
     }
-    await this.resolve(UserRepository).passRequestsOn(user.email);
-    await this.resolve(UserRepository).remove(user.email);
+    await this.resolve(UserRepository).passRequestsOn(removed);
+    await this.resolve(UserRepository).remove(removed);
     return await this.getWorldUpdate(await this.getUser(email));
+  }
+
+  private async getOwnWorkbooks(email: string) {
+    return (await this.resolve(WorkbookRepository).getAll(email)).filter((workbook) => workbook.owner === email);
   }
 
   private async getUser(email: string) {

@@ -1,12 +1,16 @@
 import path from 'path';
 import { config as dotenvConfig } from 'dotenv';
 import { MAX_IMPORT_SIZE } from '@shared/calcs';
+import { BANK_SIGN_IN_PATH } from '@shared/types';
 import { AuthConfig } from './auth';
+import { BankConfig } from './bank/config';
 
 export type Configuration = {
   isProd: boolean;
   admins: string[];
   auth: AuthConfig;
+  /** Not set when bank sync isn't set up. */
+  bank?: BankConfig;
   client: {
     root: string;
   };
@@ -80,6 +84,30 @@ const readAuth = (isProd: boolean): AuthConfig => {
   };
 };
 
+const PLAID_URLS: Record<string, string> = {
+  sandbox: 'https://sandbox.plaid.com',
+  production: 'https://production.plaid.com',
+};
+
+// Bank sync is optional. Real banks are only used with PLAID_ENV=production, because each one uses up a connection.
+const readBank = (appUrl: string): BankConfig | undefined => {
+  const environment = process.env.PLAID_ENV?.trim() || 'sandbox';
+  const url = PLAID_URLS[environment];
+  if (!url) {
+    throw new Error(`PLAID_ENV should be sandbox or production, but is "${environment}"`);
+  }
+  const clientId = process.env.PLAID_CLIENT_ID?.trim();
+  const secret = process.env[`PLAID_SECRET_${environment.toUpperCase()}`]?.trim();
+  const encryptionSecret = process.env.BANK_SECRET?.trim();
+  if (!clientId || !secret || !encryptionSecret) {
+    return undefined;
+  }
+  if (encryptionSecret.length < MIN_SECRET_LENGTH) {
+    throw new Error(`BANK_SECRET should have at least ${MIN_SECRET_LENGTH} characters`);
+  }
+  return { plaid: { url, redirectUri: appUrl + BANK_SIGN_IN_PATH, clientId, secret }, encryptionSecret };
+};
+
 const createConfig = (): Configuration => {
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
@@ -117,10 +145,12 @@ const createConfig = (): Configuration => {
   const rateLimitWindowMs = 15 * 60 * 1000; // 15 minutes
   const rateLimitLimit = 100; // 100 requests per windowMs
 
+  const auth = readAuth(isProd);
   return {
     isProd,
     admins: adminList,
-    auth: readAuth(isProd),
+    auth,
+    bank: readBank(auth.appUrl),
     client: { root: clientRoot },
     server: { port, trustProxy: readTrustProxy() },
     morgan: { format: morganFormat },

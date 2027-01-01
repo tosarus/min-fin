@@ -17,15 +17,15 @@ afterEach(() => {
 });
 
 it('shows only the commit in production', () => {
-  expect(getInfo()).toEqual({ commit: '0123456', commitUrl });
+  expect(getInfo()).toEqual({ commit: '0123456', commitUrl, bankSync: false });
 });
 
 it('adds the name and the branch in a test environment', () => {
   vi.stubEnv('APP_ENV', 'PPE');
-  expect(getInfo()).toEqual({ commit: '0123456', commitUrl, environment: 'PPE', branch: 'fixes' });
+  expect(getInfo()).toEqual({ commit: '0123456', commitUrl, environment: 'PPE', branch: 'fixes', bankSync: false });
 });
 
 it('shows "dev" for a local start', () => {
   vi.stubEnv('RENDER_GIT_COMMIT', undefined);
-  expect(getInfo()).toEqual({ commit: 'dev' });
+  expect(getInfo()).toEqual({ commit: 'dev', bankSync: false });
 });

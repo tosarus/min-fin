@@ -23,6 +23,11 @@ const currentTransactions = createSelector(activeWorkbook, selectors.transaction
   transactions?.filter((tr) => tr.workbook_id === activeWb?.id)
 );
 
+/** The banks of the active workbook, or undefined until they are loaded. */
+const currentConnections = createSelector(activeWorkbook, selectors.loadedConnections, (activeWb, loaded) =>
+  loaded && loaded.workbookId === activeWb?.id ? loaded.connections : undefined
+);
+
 /** New users who need the approval of the signed-in admin. */
 const requestedUsers = createSelector(selectors.userList, selectors.profile, (userList, profile) =>
   profile?.allowed && profile.is_admin ? userList.filter((user) => user.requested_by && !user.allowed) : []
@@ -35,6 +40,7 @@ export const Selectors = {
   currentAccountMap,
   currentBudgets,
   currentCashFlows,
+  currentConnections,
   currentTransactions,
   requestedUsers,
 };

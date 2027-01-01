@@ -9,9 +9,10 @@ import {
   UserRepository,
   WorkbookRepository,
 } from '../repositories';
+import { BankService } from './BankService';
 import { BaseService } from './BaseService';
 import { InTransaction } from './InTransaction';
-import { isActiveAdmin, readEmail } from './userRights';
+import { checkOwner, isActiveAdmin, readEmail } from './userRights';
 
 @Service()
 export class WorkbooksService extends BaseService {
@@ -45,8 +46,16 @@ export class WorkbooksService extends BaseService {
     }
   }
 
-  @InTransaction()
   async remove(email: string, id: string): Promise<WorldUpdate> {
+    await this.checkOwner(email, id);
+    // it calls Plaid, so it can't be part of the transaction
+    await new BankService(this.getManager()).disconnectAll([id]);
+    return await this.removeDisconnected(email, id);
+  }
+
+  /** The banks have to be disconnected before. Their access would be lost, but the connections would stay at Plaid. */
+  @InTransaction()
+  async removeDisconnected(email: string, id: string): Promise<WorldUpdate> {
     // the deletes below are keyed by workbook only
     await this.checkOwner(email, id);
     await this.resolve(BudgetRepository).removeByWorkbook(id);
@@ -88,10 +97,7 @@ export class WorkbooksService extends BaseService {
   }
 
   private async checkOwner(email: string, id: string) {
-    const { owner } = await this.getById(email, id);
-    if (owner !== email) {
-      throw AppError.forbidden('Only the owner can do this');
-    }
+    await checkOwner(this.resolve(WorkbookRepository), email, id);
   }
 
   private async listAfterSharing(email: string): Promise<WorldUpdate> {

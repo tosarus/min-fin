@@ -1,5 +1,6 @@
 import { UserInfo } from '@shared/types';
 import { AppError } from '../errors';
+import { WorkbookRepository } from '../repositories';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+$/;
 
@@ -13,4 +14,12 @@ export function readEmail(user?: { email?: string }) {
     throw AppError.badRequest(`"${email}" isn't an email address`);
   }
   return email;
+}
+
+/** Fails unless the user owns the workbook. */
+export async function checkOwner(repository: WorkbookRepository, email: string, workbookId: string) {
+  const { owner } = await repository.getById(email, workbookId);
+  if (owner !== email) {
+    throw AppError.forbidden('Only the owner can do this');
+  }
 }

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserInfo } from '@shared/types';
 import { QueryManager } from '../database/QueryManager';
 import { UserRepository, WorkbookRepository } from '../repositories';
+import { BankService } from './BankService';
 import { UsersService } from './UsersService';
 import { WorkbooksService } from './WorkbooksService';
 
@@ -143,24 +144,30 @@ describe('UsersService', () => {
   });
 
   describe('remove', () => {
-    it('deletes the user after their own workbooks, and keeps those shared with them', async () => {
-      const log: string[] = [];
-      const workbook = { name: '', owner: 'user@test', owner_name: '', users: [] };
-      vi.spyOn(WorkbookRepository.prototype, 'getAll').mockResolvedValue([
-        { ...workbook, id: 'wb-1' },
-        { ...workbook, id: 'wb-2' },
-        { ...workbook, id: 'shared', owner: 'admin@test' },
-      ]);
-      vi.spyOn(WorkbooksService.prototype, 'remove').mockImplementation(async (email, id) => {
-        log.push(`${email} ${id}`);
-        return {};
-      });
-      const getWorld = vi.spyOn(UsersService.prototype, 'getWorldUpdate').mockResolvedValue({});
-      await service().remove('admin@test', { email: 'user@test' });
-      expect(getWorld).toHaveBeenCalledWith(find('admin@test'));
-      expect(log).toEqual(['user@test wb-1', 'user@test wb-2']);
-      expect(find('user@test')).toBeUndefined();
-    });
+    it.each([undefined, true])(
+      'deletes the user after their own workbooks, and keeps shared ones, anyway=%s',
+      async (anyway) => {
+        const log: string[] = [];
+        const workbook = { name: '', owner: 'user@test', owner_name: '', users: [] };
+        vi.spyOn(WorkbookRepository.prototype, 'getAll').mockResolvedValue([
+          { ...workbook, id: 'wb-1' },
+          { ...workbook, id: 'wb-2' },
+          { ...workbook, id: 'shared', owner: 'admin@test' },
+        ]);
+        vi.spyOn(BankService.prototype, 'disconnectAll').mockImplementation(async (ids, anyway) => {
+          log.push(`banks of ${ids} ${anyway}`);
+        });
+        vi.spyOn(WorkbooksService.prototype, 'removeDisconnected').mockImplementation(async (email, id) => {
+          log.push(`${email} ${id}`);
+          return {};
+        });
+        const getWorld = vi.spyOn(UsersService.prototype, 'getWorldUpdate').mockResolvedValue({});
+        await service().remove('admin@test', { email: 'user@test', anyway });
+        expect(getWorld).toHaveBeenCalledWith(find('admin@test'));
+        expect(log).toEqual([`banks of wb-1,wb-2 ${!!anyway}`, 'user@test wb-1', 'user@test wb-2']);
+        expect(find('user@test')).toBeUndefined();
+      }
+    );
 
     it('refuses to remove oneself or an unknown user', async () => {
       await expect(service().remove('admin@test', { email: 'admin@test' })).rejects.toMatchObject({ httpCode: 400 });

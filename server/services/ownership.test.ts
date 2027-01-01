@@ -63,12 +63,12 @@ describe('workbook ownership', () => {
 
     it('deletes nothing when the workbook belongs to someone else', async () => {
       await expect(service().remove(EMAIL, FOREIGN)).rejects.toMatchObject({ httpCode: 404 });
-      expect(statements).toEqual(['BEGIN', 'ROLLBACK']);
+      expect(statements).toEqual([]);
     });
 
     it('deletes nothing when the workbook is only shared', async () => {
       await expect(service().remove(EMAIL, SHARED)).rejects.toMatchObject({ httpCode: 403 });
-      expect(statements).toEqual(['BEGIN', 'ROLLBACK']);
+      expect(statements).toEqual([]);
     });
 
     it('deletes an owned workbook with its content', async () => {

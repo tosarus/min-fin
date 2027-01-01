@@ -12,6 +12,7 @@ import {
   Workbook,
   WorldUpdate,
 } from '@shared/types';
+import { createBankApi } from './bank';
 import { createData, NEW_USER, OTHER_USER, OWNER, PreviewWorkbook } from './data';
 
 // Answers the app's requests with made-up data, to work on the pages without a database or Google.
@@ -19,7 +20,9 @@ import { createData, NEW_USER, OTHER_USER, OWNER, PreviewWorkbook } from './data
 
 const PORT = Number(process.env.PREVIEW_PORT) || 3010;
 
-const data = createData(process.env.PREVIEW_TODAY || dayjs().format('YYYY-MM-DD'));
+const today = process.env.PREVIEW_TODAY || dayjs().format('YYYY-MM-DD');
+const data = createData(today);
+const bank = createBankApi(data.accounts, data.workbooks[0].id, today);
 let signedInAs: string | undefined = OWNER;
 
 const getProfile = () => data.users.find((user) => user.email === signedInAs)!;
@@ -145,7 +148,12 @@ api.get('/public/info', (_, res) => {
     commitUrl: 'https://github.com/tosarus/min-fin',
     environment,
     branch: environment && 'fixes',
+    bankSync: true,
   });
+});
+
+api.get('/preview/plaid.js', (_, res) => {
+  res.type('js').send(bank.script);
 });
 
 // /api/auth/login?user=new shows what somebody sees who isn't approved yet, ?user=stranger who isn't invited,
@@ -263,6 +271,7 @@ api.delete('/accounts/:workbook_id/:id', (req, res) => {
   const { id } = req.params;
   if (data.accounts.some((acc) => acc.id === id && getAssetAccountTypes().includes(acc.type))) {
     removedAssets.add(id);
+    bank.unlink(id);
   }
   const account = saveTo<Account>(data.accounts, { id, type: AccountType.Removed });
   res.json({ accounts: [account] });
@@ -273,6 +282,8 @@ api.post('/accounts/:workbook_id/:id/restore', (req, res) => {
   saveTo<Account>(data.accounts, { id: req.params.id, name, type });
   res.json(calculate(req.params.workbook_id));
 });
+
+api.use('/bank/:workbook', bank.api);
 
 api.post('/budgets/:workbook_id', (req, res) => {
   res.json(saveTo<BudgetAccount>(data.budgets, { ...req.body, workbook_id: req.params.workbook_id }));

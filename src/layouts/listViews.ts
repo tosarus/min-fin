@@ -1,7 +1,9 @@
-import { BarChartOutlined, HomeOutlined, ReadOutlined } from '@ant-design/icons';
+import { BankOutlined, BarChartOutlined, HomeOutlined, ReadOutlined } from '@ant-design/icons';
 import { SettingsIcon } from '../common';
+import { BANK_SIGN_IN_PATH } from '../types';
 import { Accounts } from './Accounts';
 import { Budgets } from './Budgets';
+import { Connections, SignIn } from './Connections';
 import { NewUserWarning } from './NewUserWarning';
 import { NotFound } from './NotFound';
 import { Overview } from './Overview';
@@ -14,6 +16,10 @@ export const Links = {
   accountsViewMonth: (id: string, month: string) => `/accounts/${id}/${month}`,
   budgets: () => '/budgets',
   budgetsForMonth: (month: string) => `/budgets/${month}`,
+  connections: () => '/connections',
+  connection: (id: string) => `/connections/${id}`,
+  /** To open with a full page load. Without an id, it connects a new bank. */
+  connectionSignIn: (id?: string) => BANK_SIGN_IN_PATH + (id ? `?connection=${id}` : ''),
   home: () => '/',
   settings: () => '/settings',
   transactions: () => '/transactions',
@@ -25,6 +31,9 @@ export const Routes = {
   Accounts: /^\/(accounts(\/[^/]+){0,2}|transactions)\/?$/i,
   AccountsView: '/accounts/:id/:month?',
   Budgets: '/budgets/:month?',
+  Connections: '/connections/:id?',
+  ConnectionsView: '/connections/:id',
+  ConnectionSignIn: BANK_SIGN_IN_PATH,
   Home: Links.home(),
   Settings: Links.settings(),
   Transactions: Links.transactions(),
@@ -54,6 +63,16 @@ const _privatePages = [
   createRoutablePage(Links.budgets(), Routes.Budgets, Budgets, 'Budgets', BarChartOutlined),
 ];
 
+const _connectionsPage = createRoutablePage(
+  Links.connections(),
+  Routes.Connections,
+  Connections,
+  'Connections',
+  BankOutlined
+);
+
+const _signInPage = createRoutablePage(Links.connectionSignIn(), Routes.ConnectionSignIn, SignIn, 'Connect a bank');
+
 const _publicPages = [createRoutablePage(Links.home(), Routes.Home, WelcomeScreen, 'Home', HomeOutlined)];
 
 const _notFound = createRoutablePage(Links.notFound(), Routes.NotFound, NotFound, '404');
@@ -62,8 +81,12 @@ export const listSystemPages = (isAuthenticated: boolean) => {
   return isAuthenticated ? _systemPages : [];
 };
 
-export const listViewPages = (isAuthenticated: boolean, fullContent: boolean) => {
-  return isAuthenticated ? (fullContent ? _privatePages : _newUserPages) : _publicPages;
+/** The pages in the menu. */
+export const listViewPages = (fullContent: boolean, bankSync = false) => {
+  if (!fullContent) {
+    return _newUserPages;
+  }
+  return bankSync ? [..._privatePages, _connectionsPage] : _privatePages;
 };
 
 export const listRoutedPages = (isAuthenticated: boolean, fullContent: boolean) => {
@@ -73,6 +96,8 @@ export const listRoutedPages = (isAuthenticated: boolean, fullContent: boolean) 
   } else if (fullContent) {
     routedPages.push(_homePage);
     routedPages.push(..._privatePages);
+    // the first match counts
+    routedPages.push(_signInPage, _connectionsPage);
     routedPages.push(..._systemPages);
   } else {
     routedPages.push(..._newUserPages);

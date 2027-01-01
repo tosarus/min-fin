@@ -6,6 +6,7 @@ import { UserInfo, WorldUpdate } from '../../types';
 import { UsersClient } from '../clients';
 import { callApi, callSave } from '../sagaCallers';
 import { applyWorldUpdate, loadWorld } from './actions';
+import { callRemoval } from './bank';
 
 const {
   name,
@@ -63,8 +64,9 @@ const { saga, actions } = createSliceSaga({
         yield callApi(loadWorld, 'Refreshing shared workbook', fetchWorld);
       },
     },
-    *removeUser({ payload: email }: PayloadAction<string>) {
-      yield callSave(loadWorld, 'Removing user', () => new UsersClient().remove(email));
+    *removeUser({ payload: { email, anyway }, type }: PayloadAction<{ email: string; anyway?: boolean }>) {
+      const retry = { type, payload: { email, anyway: true } } as Action;
+      yield callRemoval(loadWorld, 'Removing user', () => new UsersClient().remove(email, anyway), retry);
     },
     *updateUser({ payload: user }: PayloadAction<Partial<UserInfo>>) {
       // another workbook comes with all its data

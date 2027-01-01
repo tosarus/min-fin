@@ -1,6 +1,7 @@
 import { Service } from 'typedi';
 import { AppInfo } from '@shared/types';
 import { Controller, Get } from '@tosarus/routing-express';
+import { getBank } from '../../bank';
 import { getEnvironment } from '../../environment';
 
 @Controller('/public')
@@ -20,6 +21,7 @@ export class PublicController {
           : undefined,
       environment,
       branch: environment && RENDER_GIT_BRANCH,
+      bankSync: !!getBank(),
     };
   }
 }

@@ -1,0 +1,73 @@
+.scroll {
+  overflow-y: auto;
+}
+
+.connections {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.connections .add {
+  margin-left: auto;
+}
+
+.empty {
+  padding: 20px;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.connections > .note {
+  margin-bottom: 12px;
+}
+
+.error {
+  color: var(--color-spending);
+  font-size: 13px;
+}
+
+/* the whole width of a dialog */
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* the word ends where the card's buttons do */
+.disconnect {
+  margin-right: -15px;
+}
+
+/* the account at the bank, and the one in Min Fin */
+.accounts > * {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.accounts > * > * {
+  min-width: 0;
+}
+
+.accounts > * + * {
+  border-top: 1px solid var(--color-border);
+}
+
+.accounts > .columns {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.account {
+  min-height: 48px;
+}
+
+.buttons {
+  margin: 8px 0 4px;
+}

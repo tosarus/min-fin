@@ -7,6 +7,8 @@ export interface AppInfo {
   environment?: string;
   /** Only set in a test environment. */
   branch?: string;
+  /** Whether bank sync is set up on the server. */
+  bankSync: boolean;
 }
 
 export interface UserInfo {
@@ -109,6 +111,57 @@ export interface BudgetAccount {
   amount: string;
   month: string;
 }
+
+/** An account at a bank. */
+export interface BankAccount {
+  id: string;
+  name: string;
+  /** The last digits of its number. */
+  mask: string | null;
+  /** The account in Min Fin, empty if it isn't synced. */
+  account_id: string | null;
+  /** What the bank posted earlier is ignored. */
+  start_date: string | null;
+  balance: string | null;
+}
+
+/** A sign-in at a bank. */
+export interface BankConnection {
+  id: string;
+  /** Plaid's id of the bank. */
+  institution_id: string;
+  institution_name: string;
+  /** Plaid's code of the last error. */
+  error: string | null;
+  accounts: BankAccount[];
+}
+
+export interface BankInfo {
+  connections: BankConnection[];
+}
+
+/** What opens Plaid's window. */
+export interface BankLink {
+  /** Works for a short time, and only for the window. */
+  token: string;
+  /** Address of the script with the window. The preview has a made-up one. */
+  script: string;
+}
+
+/** The page with Plaid's window. It's the only one that may load scripts from Plaid, and banks return to it. */
+export const BANK_SIGN_IN_PATH = '/connections/sign-in';
+
+/** How many days back the bank's transactions go. It's set when connecting, and can't be changed for that connection. */
+export const BANK_HISTORY_DAYS = 90;
+
+/** What Plaid's window returns after signing in at a bank. */
+export interface NewBankConnection {
+  public_token: string;
+  institution_id: string;
+  institution_name: string;
+}
+
+export type BankAccountChoice = Pick<BankAccount, 'id' | 'account_id' | 'start_date'>;
 
 interface WorldUpdate_ {
   profile: UserInfo;

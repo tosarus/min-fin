@@ -27,6 +27,9 @@ describe('createApp', () => {
     vi.stubEnv('GOOGLE_CLIENT_ID', 'id');
     vi.stubEnv('GOOGLE_CLIENT_SECRET', 'secret');
     vi.stubEnv('SESSION_SECRET', 'x'.repeat(32));
+    vi.stubEnv('PLAID_CLIENT_ID', 'id');
+    vi.stubEnv('PLAID_SECRET_SANDBOX', 'secret');
+    vi.stubEnv('BANK_SECRET', 'x'.repeat(32));
     vi.spyOn(process.stdout, 'write').mockReturnValue(true); // request log
     const config = createConfig();
 
@@ -55,7 +58,7 @@ describe('createApp', () => {
     (await fetch(base + path, { method, headers })).status;
 
   // one route per controller, as the guards are set for a whole controller
-  it.each(['/api/accounts/' + ID, '/api/budgets/' + ID, '/api/transactions/' + ID, '/api/workbooks'])(
+  it.each(['/api/accounts/' + ID, '/api/bank/' + ID, '/api/budgets/' + ID, '/api/transactions/' + ID, '/api/workbooks'])(
     'refuses %s to a user who is not approved',
     async (path) => {
       expect(await status('GET', path, { cookie })).toBe(403);
@@ -75,8 +78,24 @@ describe('createApp', () => {
     expect(await send(MAX_IMPORT_SIZE + 1, { cookie })).toBe(413);
   });
 
+  const getPolicy = async (path: string) =>
+    (await fetch(base + path)).headers.get('content-security-policy')?.split(';') ?? [];
+
+  it("allows Plaid's window on its own page only", async () => {
+    const rules = [
+      "script-src 'self' https://cdn.plaid.com",
+      'frame-src https://cdn.plaid.com',
+      "connect-src 'self' https://sandbox.plaid.com",
+    ];
+    const policy = await getPolicy('/connections/sign-in');
+    expect(policy).toEqual(expect.arrayContaining([...rules, "default-src 'self'", "script-src-attr 'none'"]));
+    for (const path of ['/', '/connections', '/connections/sign-in/more', '/api/public/info']) {
+      expect((await getPolicy(path)).join()).not.toContain('plaid');
+    }
+  });
+
   it('allows profile pictures from Google and keeps the other security rules', async () => {
-    const policy = (await fetch(base + '/api/workbooks')).headers.get('content-security-policy')?.split(';');
+    const policy = await getPolicy('/api/workbooks');
     expect(policy).toContain("img-src 'self' data: https://*.googleusercontent.com");
     expect(policy).toContain("script-src 'self'");
     expect(policy).toContain("default-src 'self'");

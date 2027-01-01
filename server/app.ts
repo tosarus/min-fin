@@ -5,9 +5,31 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import { BANK_SIGN_IN_PATH } from '@shared/types';
+import { PLAID_SCRIPT } from './bank';
+import { BankConfig } from './bank/config';
 import { Configuration } from './config';
 import apiRouter from './routing';
 import { checkOrigin, handleErrors } from './routing/middleware';
+
+/** Security headers. With a bank config, they let the page show Plaid's window. */
+const setHeaders = (bank?: BankConfig) => {
+  const plaidPages = new URL(PLAID_SCRIPT).origin;
+  return helmet({
+    contentSecurityPolicy: {
+      // added to helmet's defaults
+      directives: {
+        // profile pictures come from Google
+        'img-src': ["'self'", 'data:', 'https://*.googleusercontent.com'],
+        ...(bank && {
+          'script-src': ["'self'", plaidPages],
+          'frame-src': [plaidPages],
+          'connect-src': ["'self'", bank.plaid.url],
+        }),
+      },
+    },
+  });
+};
 
 const createApp = (config: Configuration) => {
   const app = express();
@@ -27,14 +49,9 @@ const createApp = (config: Configuration) => {
     })
   );
 
-  app.use(
-    helmet({
-      contentSecurityPolicy: {
-        // added to helmet's defaults: profile pictures come from Google
-        directives: { 'img-src': ["'self'", 'data:', 'https://*.googleusercontent.com'] },
-      },
-    })
-  );
+  const headers = setHeaders();
+  const signInHeaders = setHeaders(config.bank);
+  app.use((req, res, next) => (req.path === BANK_SIGN_IN_PATH ? signInHeaders : headers)(req, res, next));
 
   app.use(bodyParser.json(config.bodyParser.json));
 

@@ -19,7 +19,7 @@ GitHub runs lint, tests and the build on every push, see `.github/workflows/chec
 
 ### Local development
 
-`yarn dev` opens the app at `http://localhost:3000` with made-up data, without a database, `.env` or Google. Changes are lost when it stops. Import doesn't work there.
+`yarn dev` opens the app at `http://localhost:3000` with made-up data, without a database, `.env`, Google or Plaid. Changes are lost when it stops. Import doesn't work there.
 
 To see what others see, open `/api/auth/login?user=new` for a user without access, `?user=stranger` for somebody who isn't invited, or `?user=other` for somebody with whom a workbook is shared.
 
@@ -67,20 +67,34 @@ Only invited people can sign in. An admin adds their Google address in Settings,
 
 The owner of a workbook can share it in Settings. The others can change everything in it, but only the owner can rename, remove or share it. Sharing it with somebody new adds them to the user list, where an admin has to approve them first.
 
+### Bank sync
+
+Being built, see the [plan](docs/plan-bank-sync.md). It reads accounts from banks through [Plaid][5]. The page "Connections" only shows up when all of these are set:
+
+- `PLAID_CLIENT_ID`: from the keys in Plaid's dashboard.
+- `PLAID_SECRET_SANDBOX`: the secret for test banks with made-up data.
+- `BANK_SECRET`: random text of at least 32 characters, like `SESSION_SECRET`. It encrypts the access to the banks in the database. If it's lost or changed, all banks have to be connected again, and Plaid's support has to remove the old connections.
+
+To switch bank sync off, disconnect the banks before you remove the settings. Without the settings, a connected bank can't be disconnected, and its workbook can't be removed.
+
+In Plaid's dashboard, add the address of the sign-in page under "Allowed redirect URIs" on the [API page][6]: the address of the app with `/connections/sign-in` at the end, such as `https://min-fin.aristos.dev/connections/sign-in`. Without it, Plaid's window doesn't open.
+
+Real banks need `PLAID_ENV=production`, and `PLAID_SECRET_PRODUCTION` instead of the Sandbox secret. Set these only in production: Plaid's Trial plan allows 10 connections in total, and disconnecting a bank doesn't give one back.
+
 ### Version
 
 The footer shows the version from `package.json` and the commit, which links to GitHub, and on PPE also the branch. Raise the version in `package.json` before merging a larger change to `master`.
 
 ### PPE
 
-A second Render service, `min-fin-ppe`, to try a branch before it goes to `master`. It's deployed on demand and uses its own database, `min_fin_ppe`, in the same Postgres as production. The setting `APP_ENV=PPE` marks the page with an orange strip and logo, and the browser tab with an orange icon. Never set it in production. The other settings are the same as in production, except for its own `SESSION_SECRET`, the database name in `DATABASE_URL`, and no `APP_URL`.
+A second Render service, `min-fin-ppe`, to try a branch before it goes to `master`. It's deployed on demand and uses its own database, `min_fin_ppe`, in the same Postgres as production. The setting `APP_ENV=PPE` marks the page with an orange strip and logo, and the browser tab with an orange icon. Never set it in production. The other settings are the same as in production, except for its own `SESSION_SECRET`, the database name in `DATABASE_URL`, no `APP_URL`, and only test banks: its own `BANK_SECRET`, `PLAID_SECRET_SANDBOX`, and neither `PLAID_ENV` nor `PLAID_SECRET_PRODUCTION`.
 
 To fill or refresh it with a copy of production, run this in a codespace:
 
 > bash scripts/copy-to-ppe.sh
 
 - Before: in Render, allow external access under min-fin-db > Info > Networking. Remove it again afterwards.
-- It asks for the external address of the production database and stores it nowhere. Production is only read, and **everything in the PPE database is replaced**.
+- It asks for the external address of the production database and stores it nowhere. Production is only read, and **everything in the PPE database is replaced**. Bank transactions are copied too, but not the access to the banks, so PPE can't sync them.
 - After: deploy or restart PPE, so that it applies the database updates of its branch.
 
 ### Known limitations
@@ -97,3 +111,5 @@ To fill or refresh it with a copy of production, run this in a codespace:
 [1]: https://vitejs.dev/
 [3]: https://www.heroku.com/
 [4]: https://console.cloud.google.com/auth/clients
+[5]: https://dashboard.plaid.com/developers/keys
+[6]: https://dashboard.plaid.com/developers/api

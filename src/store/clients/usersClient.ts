@@ -18,7 +18,8 @@ export class UsersClient extends BaseClient {
     return this.putJson('/api/users', user);
   }
 
-  remove(email: string): Promise<WorldUpdate> {
-    return this.delete('/api/users', { email });
+  /** With `anyway`, also if a bank of theirs can't be disconnected. */
+  remove(email: string, anyway?: boolean): Promise<WorldUpdate> {
+    return this.delete<{ email: string; anyway?: boolean }, WorldUpdate>('/api/users', { email, anyway });
   }
 }

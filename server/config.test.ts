@@ -54,6 +54,40 @@ describe('createConfig', () => {
     expect(createConfig().auth.appUrl).toBe(expected);
   });
 
+  describe('bank sync', () => {
+    beforeEach(() => {
+      vi.stubEnv('PLAID_ENV', undefined);
+      vi.stubEnv('PLAID_CLIENT_ID', 'client');
+      vi.stubEnv('PLAID_SECRET_SANDBOX', 'sandbox');
+      vi.stubEnv('PLAID_SECRET_PRODUCTION', 'production');
+      vi.stubEnv('BANK_SECRET', 'x'.repeat(32));
+    });
+
+    it.each([undefined, '', 'sandbox', 'production'])('uses the right banks with PLAID_ENV=%s', (value) => {
+      vi.stubEnv('PLAID_ENV', value);
+      vi.stubEnv('APP_URL', 'https://app.test/');
+      const expected = value || 'sandbox';
+      expect(createConfig().bank?.plaid).toEqual({
+        url: `https://${expected}.plaid.com`,
+        redirectUri: 'https://app.test/connections/sign-in',
+        clientId: 'client',
+        secret: expected,
+      });
+    });
+
+    it.each(['PLAID_CLIENT_ID', 'PLAID_SECRET_SANDBOX', 'BANK_SECRET'])('is off without %s', (name) => {
+      vi.stubEnv(name, '');
+      expect(createConfig().bank).toBeUndefined();
+    });
+
+    it('refuses to start with another PLAID_ENV or a short BANK_SECRET', () => {
+      vi.stubEnv('BANK_SECRET', 'x'.repeat(31));
+      expect(() => createConfig()).toThrow('BANK_SECRET should have at least 32');
+      vi.stubEnv('PLAID_ENV', 'development');
+      expect(() => createConfig()).toThrow('PLAID_ENV should be');
+    });
+  });
+
   it.each(['app.test', 'localhost:3000', 'app.test:443', 'ftp://app.test'])('refuses to start with APP_URL=%s', (value) => {
     vi.stubEnv('APP_URL', value);
     expect(() => createConfig()).toThrow('full address');

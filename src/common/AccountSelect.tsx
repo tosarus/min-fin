@@ -7,6 +7,8 @@ import { AccountType } from '../types';
 
 interface AccountSelectProps {
   disabled?: boolean;
+  /** Adds an option for no account, with an empty value. */
+  emptyText?: string;
   error?: string;
   id: string;
   /** Ids of the accounts, in the order to show them. */
@@ -16,7 +18,7 @@ interface AccountSelectProps {
 }
 
 /** Selects an account or a category. Typing in the field searches by name. */
-export const AccountSelect = ({ disabled, error, id, options, value, onChange }: AccountSelectProps) => {
+export const AccountSelect = ({ disabled, emptyText, error, id, options, value, onChange }: AccountSelectProps) => {
   const accountMap = useSelector(Selectors.currentAccountMap);
   const [search, setSearch] = useState('');
 
@@ -36,13 +38,16 @@ export const AccountSelect = ({ disabled, error, id, options, value, onChange }:
       disabled={disabled}
       id={id}
       // the account of a transaction can be a removed one, which isn't among the options
-      labelRender={({ value }) => accountMap.get(String(value))?.name ?? ''}
+      labelRender={({ value }) => accountMap.get(String(value))?.name ?? emptyText ?? ''}
       onChange={onChange}
-      options={[...groups].map(([type, accounts]) => ({ label: accountTypeName(type, true), options: accounts }))}
+      options={[
+        ...(emptyText ? [{ label: emptyText, value: '' }] : []),
+        ...[...groups].map(([type, accounts]) => ({ label: accountTypeName(type, true), options: accounts })),
+      ]}
       placeholder={error}
       showSearch={{ onSearch: setSearch, optionFilterProp: 'label' }}
       status={error && !disabled ? 'error' : undefined}
-      value={value || undefined}
+      value={value || (emptyText ? '' : undefined)}
     />
   );
 };
