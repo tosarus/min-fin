@@ -1,6 +1,6 @@
 # Plan: sync with real bank accounts
 
-Status, 2027-01-01: step 1 is built, and has to be tried on PPE and on a phone.
+Status, 2027-01-01: step 1 is built and works on PPE, also on a phone. Step 2 is built and tried in the preview and with the Sandbox. Next: try it on PPE, then with real banks.
 
 **Goal:** less typing, and an easier search for the reason when a balance doesn't match: a transaction that was forgotten, or entered twice.
 
@@ -30,7 +30,7 @@ Min Fin is registered at Plaid once, by you. Users don't need an account there.
 ## How it works
 
 1. **Connect,** once for each bank: the owner of the workbook presses "Connect a bank" on the Connections page, chooses the bank and signs in. Then they choose the account in Min Fin for each bank account, and the date to start from, see "Choosing the accounts". The others are ignored.
-2. **Sync:** a button on the pages of synced accounts. It gets what Plaid has, for all of them at once, so it's the same button everywhere.
+2. **Sync:** a button on the page of a synced account. It gets what Plaid has for this bank, with all its accounts. "Sync all" on the Connections page does it for every bank. Each bank can be synced once in 2 minutes.
 3. **Review:** the bank transactions that aren't linked yet are listed on the account page. For each one, link it to what you typed, add it with the usual editor, or skip it. Or leave it there.
 4. **Compare:** the bank's balance is shown next to Posted. If they differ, the app lists what could be the reason.
 
@@ -223,10 +223,11 @@ It isn't red, and it doesn't ask for anything. **Why?** opens a list of tips:
 For a synced account, a line below the balances shows what else the bank tells. What it doesn't tell is left out:
 
 ```
- At the bank    Pending -$42.10    Limit $5,000.00
+ At the bank    Balance -$2,287.03    Pending -$42.10    Limit $5,000.00
  Statement      Dec 14, -$812.44   Minimum $35.00, due Jan 8
 ```
 
+- **The balance** moves up next to Posted in step 3.
 - **Pending** is the total of the bank's pending transactions. In the Sandbox, it matched what the bank gives as available, for a checking account and a card.
 - **The statement and the minimum payment** are for credit cards. They are another product at Plaid, [Liabilities][13], which not all banks have. It's updated about once a day.
 - The minimum is shown while the bank gives a due date. Plaid says that there is none when no payment is expected. Whether that's also so right after paying has to be seen with a real card.
@@ -265,7 +266,7 @@ The banks' own pages open in a popup. Tried on 2026-12-31 in Chrome on a compute
 
 - The app's header against popups from other sites (`Cross-Origin-Opener-Policy: same-origin`) doesn't get in the way, so it stays. The sign-in finished with it, and also with the looser `same-origin-allow-popups`.
 - Plaid's guide asks for `'unsafe-inline'` scripts, but they aren't needed. It's enough to allow `https://cdn.plaid.com` for scripts and frames, and Plaid's server for connections.
-- Not tried yet: phones, Safari and Firefox, and the app installed on a phone, where the bank could return to the browser instead.
+- It also works on a phone. Not tried: Safari and Firefox on a computer. If the bank returns to the browser instead of the installed app, the sign-in has to be started again there.
 
 An ad blocker can stop the script, so there has to be a message for that.
 
@@ -284,7 +285,7 @@ No new packages are needed: the script comes from Plaid, and the server uses `fe
 - If the data changes while it's read, Plaid says so, and reading starts again from the last saved position.
 - Each account has its own position. So one that is linked later, or gets an earlier start date, is read from the beginning, and the others aren't.
 - An account without any transactions has no position yet. That's not the same as data that isn't there yet, which Plaid says separately.
-- Right after connecting, the data isn't there yet. In the Sandbox it took a few seconds, and real banks can take longer. Plaid first has a part of the history, and [says][8] when all of it is there (`HISTORICAL_UPDATE_COMPLETE`). Until then, reading from the beginning saves nothing, neither transactions nor the position, and the list says "The bank is still being read" instead of "nothing new".
+- Right after connecting, the data isn't there yet. In the Sandbox it took a few seconds, and real banks can take longer. Plaid first has a part of the history, and [says][8] when all of it is there (`HISTORICAL_UPDATE_COMPLETE`). Until then, reading from the beginning saves nothing, neither transactions nor the position, and the list says "The bank is still being read" instead of "nothing new". "Nothing posted since …" only shows up when this account was read and the last sync worked.
 - "Changed" doesn't mean that something visible changed. In the Sandbox, all transactions came as changed once, with the same day, amount and text. So the app compares them itself.
 - How far back it goes is set when connecting, and can't be changed for that connection. The app asks for 90 days, which limits the start date.
 
@@ -327,6 +328,7 @@ A and B have $120, C and D too. As long as B hasn't arrived, the tip says that t
 | --- | --- |
 | Remove a transaction | It loses the link. Without another one, it's back in the list. If the removed one was entered twice, the other one is suggested |
 | Move a transaction to another account | The same |
+| Undo a link or a skip, when the bank has removed the transaction meanwhile | It isn't back in the list, because the bank doesn't show it any more. It's dropped |
 | Change an amount, a date or the Pending mark | Nothing. If the amounts differ now, there's a tip |
 
 **When an account stops syncing.** That's the case with "Don't sync", another account in Min Fin, removing the account, and disconnecting the bank:
@@ -339,7 +341,7 @@ When an account is read again from the beginning, saved ones are updated and not
 
 **When an account changes at the bank.** Plaid can [give an account a new id][15], for example after it's renamed. It would then stop getting transactions without a word.
 
-- If a synced account is missing in Plaid's list of accounts, the app says so, and asks to look at "Change accounts".
+- If a synced account is missing in Plaid's list of accounts, the app says which one, and marks it in "Change accounts".
 - "Change accounts" opens Plaid's window for the same connection, so it doesn't take a new one. There, a new card can be added too.
 - If the account is then chosen again under its new id, the old row is deleted. The rule above recognizes its transactions.
 
@@ -350,7 +352,7 @@ When an account is read again from the beginning, saved ones are updated and not
 **Two people at once.**
 
 - Adding from the bank locks the workbook, as other changes do, and checks that the links are still the ones that the screen showed. The transaction and its links are saved by one request, together or not at all.
-- The time of a sync is saved before Plaid is called, so a second person can't start another one within a minute.
+- The time of a sync is saved before Plaid is called, so a second person can't start another one for the same bank within 2 minutes.
 - The workbook isn't locked during that call. A slow answer would block all saving in it.
 
 ## Steps
@@ -376,9 +378,9 @@ The keys are in the dashboard. The ones for real banks belong only in Render's s
 - [x] The four tables.
 - [x] The settings, the encryption, and the code that talks to Plaid, with a time limit and readable messages. Only `PLAID_ENV=production` uses real banks, with `PLAID_SECRET_PRODUCTION`. Otherwise it's the Sandbox, with `PLAID_SECRET_SANDBOX`.
 - [x] Ask for the consent to card statements when connecting, though they are only read in step 2.
-- [ ] Run the new tables and the script on PPE. The tables and queries were only tried on PGlite, a small Postgres in memory, and the script not at all.
+- [x] Run the new tables on PPE.
 - [x] The page for Plaid's window, `/connections/sign-in`. Only this page may load Plaid's script. Tried in Chrome on a computer, with the real server and a test bank that has its own page.
-- [ ] Returning from the bank on a phone. The page is ready for it, but it's only tried with the address allowed in Plaid's dashboard, so on PPE.
+- [x] Returning from the bank on a phone, tried on PPE.
 - [x] After an error, that page tries again with the same sign-in, not with a new one, also when it was closed meanwhile.
 - [x] A page "Connections", next to Accounts and Budgets, for the owner of the workbook: connect, choose accounts and their start dates, sign in again, disconnect. If a bank shows no accounts, loading them failed, so offer to load them again.
 - [x] "Delete anyway" there, and for an admin who removes a user.
@@ -388,14 +390,15 @@ The keys are in the dashboard. The ones for real banks belong only in Render's s
 
 ### 2. Sync (medium)
 
-- [ ] The Sync button.
-- [ ] Reading the changes, with tests: a failure in the middle, a change while reading, an account linked later, a start date moved in both directions, an account that is linked to another one, an account that is gone at Plaid while others are fine, a sync with nothing new, and one with only a part of the history.
-- [ ] The rule for the same transaction, with tests for each case above.
-- [ ] The bank's pending total, the limit, the statement and the minimum payment.
-- [ ] The list on the account page, read-only for now.
-- [ ] Show when Plaid last reached the bank, and errors such as a connection that needs a new sign-in. A broken connection must not look like "nothing new".
+- [x] The Sync button, for one bank, and "Sync all" on the Connections page.
+- [x] Reading the changes, with tests: a failure in the middle, a change while reading, an account linked later, a start date moved in both directions, an account that is linked to another one, an account that is gone at Plaid while others are fine, a sync with nothing new, and one with only a part of the history.
+- [x] The rule for the same transaction, with tests for each case above.
+- [x] The server reads the bank's pending total, the limit, the statement and the minimum payment.
+- [x] Show them on the account page.
+- [x] The list on the account page, read-only for now. On a phone it opens in place. There and in a low window it starts closed, and the browser remembers the last choice. Until step 3, the first line shows the number of transactions.
+- [x] Show when Plaid last reached the bank, and errors such as a connection that needs a new sign-in. A broken connection must not look like "nothing new".
 - [ ] **Try it with several real banks,** see "Release", because each has its quirks. Compare the lists with the banks' own sites for a week or two, before the large step 3. Note for each bank whether transactions are missing, how late they come, how often the purchase date is there, what the texts look like, and whether pending ones, limits and statements are there. Each quirk becomes a test with made-up data.
-- [ ] Copy them to PPE for the next steps.
+- [ ] Copy them to PPE for the next steps. It's the first run of the changed `scripts/copy-to-ppe.sh`.
 
 ### 3. Link and compare (large)
 

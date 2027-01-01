@@ -1,15 +1,12 @@
 import dayjs from 'dayjs';
 import { Service } from 'typedi';
-import { valueToAmount, strToCents } from '@shared/calcs';
-import { BankAccountChoice, BankInfo, BankLink, getAssetAccountTypes, NewBankConnection } from '@shared/types';
-import { getBank, PLAID_SCRIPT, PlaidAccount, PlaidError } from '../bank';
+import { BankAccountChoice, BankError, BankInfo, BankLink, getAssetAccountTypes, NewBankConnection } from '@shared/types';
+import { getBank, isSupported, PLAID_SCRIPT, PlaidAccount, PlaidError, toBankAccount } from '../bank';
 import { AppError } from '../errors';
-import { AccountRepository, BankRepository, NewBankAccount, SavedConnection, WorkbookRepository } from '../repositories';
+import { AccountRepository, BankRepository, SavedConnection, WorkbookRepository } from '../repositories';
 import { BaseService } from './BaseService';
 import { InTransaction } from './InTransaction';
 import { checkOwner } from './userRights';
-
-const SIGN_IN_ERROR = 'ITEM_LOGIN_REQUIRED';
 
 type ConnectionToRemove = SavedConnection & { workbookId: string };
 
@@ -22,27 +19,13 @@ const explain = (error: unknown, bankName: string) => {
     return error;
   }
   const text = {
-    UNREACHABLE: "Plaid can't be reached. Please try again later",
-    [SIGN_IN_ERROR]: `${bankName} needs a new sign-in`,
+    [BankError.Unreachable]: "Plaid can't be reached. Please try again later",
+    [BankError.SignIn]: `${bankName} needs a new sign-in`,
     INVALID_FIELD:
       "Plaid refused this (INVALID_FIELD). Is the address of this page allowed in Plaid's dashboard? See the README",
   }[error.code];
   // 424: failed because something else did
   return new AppError(424, text ?? `Plaid refused this for ${bankName} (${error.code})`);
-};
-
-const toCents = (value: number | null) => (value === null ? null : strToCents(valueToAmount(value)));
-
-const toBankAccount = ({ account_id, name, mask, type, balances }: PlaidAccount): NewBankAccount => {
-  const balance = toCents(balances.current);
-  return {
-    plaid_account_id: account_id,
-    name,
-    mask,
-    // the debt of a card is above zero at Plaid, but below zero in Min Fin
-    balance_cent: type === 'credit' && balance ? -balance : balance,
-    credit_limit_cent: type === 'credit' ? toCents(balances.limit) : null,
-  };
 };
 
 const isDate = (date?: string | null): date is string =>
@@ -51,7 +34,11 @@ const isDate = (date?: string | null): date is string =>
 @Service()
 export class BankService extends BaseService {
   async getInfo(workbookId: string): Promise<BankInfo> {
-    return { connections: await this.resolve(BankRepository).getConnections(workbookId) };
+    const repository = this.resolve(BankRepository);
+    return {
+      connections: await repository.getConnections(workbookId),
+      transactions: await repository.getOpenTransactions(workbookId),
+    };
   }
 
   /** Creates the token for Plaid's window, to connect a bank, or to sign in again and change accounts at a connected one. */
@@ -111,20 +98,21 @@ export class BankService extends BaseService {
     await this.checkOwner(email, workbookId);
     const { plaid } = this.requireBank();
     const connection = await this.resolve(BankRepository).getSaved(workbookId, id);
-    const accounts = await this.callFor(connection, (token) => plaid.getAccounts(token));
-    await this.saveAccounts(
+    const [accounts, status] = await this.callFor(connection, (token) =>
+      Promise.all([plaid.getAccounts(token), plaid.getStatus(token)])
+    );
+    const { isSomeMissing } = await this.saveAccounts(id, accounts);
+    await this.resolve(BankRepository).saveStatus(
       id,
-      // other currencies can't be compared, and investments have no transactions like these
-      accounts.filter(
-        ({ type, balances }) => ['depository', 'credit'].includes(type) && balances.iso_currency_code === 'USD'
-      )
+      status.error ?? (isSomeMissing ? BankError.AccountMissing : null),
+      status.updatedAt
     );
     return await this.getInfo(workbookId);
   }
 
   @InTransaction()
-  private async saveAccounts(id: string, accounts: PlaidAccount[]) {
-    await this.resolve(BankRepository).saveAccounts(id, accounts.map(toBankAccount));
+  async saveAccounts(id: string, accounts: PlaidAccount[]) {
+    return await this.resolve(BankRepository).saveAccounts(id, accounts.filter(isSupported).map(toBankAccount));
   }
 
   /** Sets which account in Min Fin belongs to each bank account, and from when on. The ones left out stay as they are. */
@@ -144,6 +132,7 @@ export class BankService extends BaseService {
     // first all of them, because two accounts may be swapped
     await repository.unlink(changed.map((choice) => choice.id));
 
+    await repository.clearMissingAccount(id);
     for (const { id, account_id, start_date } of choices) {
       if (account_id && start_date) {
         const { account_id: oldAccount, start_date: oldDate } = saved.get(id)!;
@@ -264,7 +253,7 @@ export class BankService extends BaseService {
       return { answer: await call(token) };
     } catch (error) {
       // for example after PLAID_ENV was changed
-      if (error instanceof PlaidError && error.code === 'INVALID_ACCESS_TOKEN') {
+      if (error instanceof PlaidError && error.code === BankError.NoAccess) {
         return undefined;
       }
       throw explain(error, connection.institution_name);

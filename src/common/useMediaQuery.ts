@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-const useMediaQuery = (query: string) => {
+export const useMediaQuery = (query: string) => {
   const subscribe = useCallback(
     (onChange: () => void) => {
       const media = window.matchMedia(query);

@@ -8,6 +8,9 @@ import { getCurrentPage, getPageItems, PAGE_SIZES, Paging } from './paging';
 import { useIsNarrow } from './useIsNarrow';
 import { useIsPhone } from './useMediaQuery';
 
+/** With so many rows, the table is higher than the minimum in the styles. */
+const MIN_ROWS = 5;
+
 /** The columns don't fit below this width. */
 const MIN_TABLE_WIDTH = 560;
 
@@ -65,7 +68,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const searchField = <SearchField label={`Search ${title.toLowerCase()}`} {...search} />;
 
   return (
-    <section className={styles.card} ref={card}>
+    <section className={`${styles.card} ${pageItems.length >= MIN_ROWS ? styles.readable : ''}`} ref={card}>
       {isPhone ? (
         <>
           <FloatingButton onClick={onAdd}>Add</FloatingButton>

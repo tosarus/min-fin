@@ -16,6 +16,11 @@ export class BankClient extends BaseClient {
     return this.postJson(`/api/bank/${workbookId}/connections`, connection);
   }
 
+  /** Gets new transactions and balances of all accounts at this bank. */
+  sync(workbookId: string, id: string): Promise<BankInfo> {
+    return this.postJson(`/api/bank/${workbookId}/connections/${id}/sync`, {});
+  }
+
   loadAccounts(workbookId: string, id: string): Promise<BankInfo> {
     return this.postJson(`/api/bank/${workbookId}/connections/${id}/accounts/load`, {});
   }

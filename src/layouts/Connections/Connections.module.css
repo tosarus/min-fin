@@ -7,8 +7,14 @@
   margin: 0 auto;
 }
 
-.connections .add {
+.actions {
+  display: flex;
+  gap: 8px;
   margin-left: auto;
+}
+
+.alert.alert {
+  margin: 8px 0;
 }
 
 .empty {
@@ -70,4 +76,15 @@
 
 .buttons {
   margin: 8px 0 4px;
+}
+
+/* below the title, as wide as the cards */
+@media (max-width: 767.98px) {
+  .actions {
+    flex: 1 0 100%;
+  }
+
+  .actions > * {
+    flex: 1 1 0;
+  }
 }

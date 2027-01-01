@@ -1,14 +1,15 @@
 import React from 'react';
-import { Alert, Button } from 'antd';
+import { Button } from 'antd';
 import { useSelector } from 'react-redux';
-import { AmountSpan } from '../../common';
+import { AmountSpan, useNow } from '../../common';
 import { Selectors } from '../../store';
 import { BankAccount, BankConnection } from '../../types';
 import { Section } from '../Settings/Section';
-import { Links } from '../listViews';
 import { formatShortDate } from '../utils';
+import { ConnectionAlert } from './ConnectionAlert';
 import styles from './Connections.module.css';
 import { getBankAccountName } from './names';
+import { describeSync, hasSyncedAccounts, isMissing } from './syncStatus';
 
 interface ConnectionCardProps {
   connection: BankConnection;
@@ -21,7 +22,8 @@ interface ConnectionCardProps {
 }
 
 export const ConnectionCard = ({ connection, editable, onChoose, onDisconnect, onLoad }: ConnectionCardProps) => {
-  const { accounts, error, id, institution_name } = connection;
+  const { accounts, institution_name } = connection;
+  const now = useNow();
   const accountMap = useSelector(Selectors.currentAccountMap);
 
   const describe = ({ account_id, start_date }: BankAccount) =>
@@ -47,14 +49,8 @@ export const ConnectionCard = ({ connection, editable, onChoose, onDisconnect, o
 
   return (
     <Section action={disconnect} title={institution_name}>
-      {error && (
-        <Alert
-          action={editable && <Button href={Links.connectionSignIn(id)}>Sign in</Button>}
-          showIcon
-          title={error === 'ITEM_LOGIN_REQUIRED' ? 'The bank asks for a new sign-in.' : `Plaid reports ${error}.`}
-          type="warning"
-        />
-      )}
+      {hasSyncedAccounts(connection) && <p className={styles.note}>{describeSync(connection, now)}</p>}
+      <ConnectionAlert className={styles.alert} connection={connection} onChoose={onChoose} />
       {accounts.length > 0 && (
         <div className={styles.accounts}>
           <div className={styles.columns}>
@@ -65,6 +61,7 @@ export const ConnectionCard = ({ connection, editable, onChoose, onDisconnect, o
             <div key={account.id} className={styles.account}>
               <div>
                 {getBankAccountName(account)}
+                {isMissing(connection, account) && <div className={styles.note}>No longer at the bank</div>}
                 {account.balance && (
                   <div className={styles.note}>
                     <AmountSpan amount={account.balance} />

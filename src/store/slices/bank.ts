@@ -1,23 +1,39 @@
 import { Action } from 'redux';
+import { put } from 'redux-saga/effects';
 import { createSliceSaga, SagaType } from 'redux-toolkit-saga';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { BankAccountChoice, BankConnection, BankInfo } from '../../types';
+import { BankAccountChoice, BankInfo } from '../../types';
 import { ApiError, BankClient } from '../clients';
 import { callApi, callSave } from '../sagaCallers';
 
-type LoadedConnections = { workbookId: string; connections: BankConnection[] };
+type LoadedConnections = BankInfo & { workbookId: string };
 
 const initialState = null as LoadedConnections | null;
 
 const {
   name,
   reducer: bankReducer,
-  actions: { loadConnectionsDone },
+  actions: { loadConnectionsDone, syncBankDone },
 } = createSlice({
   name: 'bank',
   initialState,
   reducers: {
     loadConnectionsDone: (_, { payload }: PayloadAction<LoadedConnections>) => payload,
+    /** A bank can be slow, so another workbook may be open by now. */
+    syncBankDone: (state, { payload }: PayloadAction<LoadedConnections>) =>
+      state?.workbookId === payload.workbookId ? payload : state,
+  },
+});
+
+const {
+  reducer: syncingBanksReducer,
+  actions: { startSync, endSync },
+} = createSlice({
+  name: 'syncingBanks',
+  initialState: [] as string[],
+  reducers: {
+    startSync: (state, { payload: id }: PayloadAction<string>) => [...state, id],
+    endSync: (state, { payload: id }: PayloadAction<string>) => state.filter((other) => other !== id),
   },
 });
 
@@ -68,6 +84,12 @@ const { saga, actions } = createSliceSaga({
         request(workbookId, (bank) => bank.getInfo(workbookId))
       );
     },
+    /** Nothing waits for it, unlike a save, because a bank can be slow. */
+    *syncBank({ payload: { workbookId, id } }: PayloadAction<OfConnection>) {
+      yield put(startSync(id));
+      yield callApi(syncBankDone, 'Syncing', () => request(workbookId, (bank) => bank.sync(workbookId, id)));
+      yield put(endSync(id));
+    },
     *loadBankAccounts({ payload: { workbookId, id } }: PayloadAction<OfConnection>) {
       yield callSave(loadConnectionsDone, 'Loading accounts from the bank', () =>
         request(workbookId, (bank) => bank.loadAccounts(workbookId, id))
@@ -96,12 +118,21 @@ const { saga, actions } = createSliceSaga({
 const reducer = {
   loadedConnections: bankReducer,
   stuckBank: stuckBankReducer,
+  syncingBanks: syncingBanksReducer,
 };
 
-function selectors<Store extends { loadedConnections: typeof initialState; stuckBank: StuckBank | null }>() {
+interface BankStore {
+  loadedConnections: typeof initialState;
+  stuckBank: StuckBank | null;
+  syncingBanks: string[];
+}
+
+function selectors<Store extends BankStore>() {
   return {
     loadedConnections: (store: Store) => store.loadedConnections,
     stuckBank: (store: Store) => store.stuckBank,
+    /** The ids of the connections that are synced right now. */
+    syncingBanks: (store: Store) => store.syncingBanks,
   };
 }
 

@@ -122,7 +122,45 @@ export interface BankAccount {
   account_id: string | null;
   /** What the bank posted earlier is ignored. */
   start_date: string | null;
+  /** Whether its transactions were read since the account or the start was chosen. Never for one without any. */
+  is_read: boolean;
+  /** All below are empty if the bank doesn't tell. A debt is below zero. */
   balance: string | null;
+  /** The total of what isn't posted yet. */
+  pending: string | null;
+  credit_limit: string | null;
+  statement_date: string | null;
+  statement_balance: string | null;
+  minimum_payment: string | null;
+  payment_due_date: string | null;
+}
+
+/** What can be wrong with a connection, besides other codes from Plaid. */
+export const BankError = {
+  /** The bank asks for a new sign-in. */
+  SignIn: 'ITEM_LOGIN_REQUIRED',
+  /** Plaid is still collecting the transactions, for some time after connecting. */
+  NotReady: 'PRODUCT_NOT_READY',
+  /** The access token can't be used, as on PPE after copying the data from production. */
+  NoAccess: 'INVALID_ACCESS_TOKEN',
+  /** Plaid can't be reached. */
+  Unreachable: 'UNREACHABLE',
+  /** A synced account isn't at the bank any more, or has a new id there. It isn't a code from Plaid. */
+  AccountMissing: 'ACCOUNT_MISSING',
+} as const;
+
+/** A transaction at the bank. It isn't a part of the workbook's balances. */
+export interface BankTransaction {
+  id: string;
+  /** The account in Min Fin. */
+  account_id: string;
+  posted_date: string;
+  purchase_date: string | null;
+  /** Below zero when it leaves the account. */
+  amount: string;
+  /** The bank's text. */
+  description: string;
+  merchant: string | null;
 }
 
 /** A sign-in at a bank. */
@@ -131,13 +169,19 @@ export interface BankConnection {
   /** Plaid's id of the bank. */
   institution_id: string;
   institution_name: string;
-  /** Plaid's code of the last error. */
+  /** When the last sync started. */
+  synced_at: string | null;
+  /** When Plaid last reached the bank, so the data isn't newer than that. */
+  updated_at: string | null;
+  /** One of `BankError`, or another code from Plaid. */
   error: string | null;
   accounts: BankAccount[];
 }
 
 export interface BankInfo {
   connections: BankConnection[];
+  /** Those that aren't linked or skipped, newest first. */
+  transactions: BankTransaction[];
 }
 
 /** What opens Plaid's window. */
@@ -153,6 +197,9 @@ export const BANK_SIGN_IN_PATH = '/connections/sign-in';
 
 /** How many days back the bank's transactions go. It's set when connecting, and can't be changed for that connection. */
 export const BANK_HISTORY_DAYS = 90;
+
+/** The time between two syncs of the same bank, in minutes. */
+export const BANK_SYNC_MINUTES = 2;
 
 /** What Plaid's window returns after signing in at a bank. */
 export interface NewBankConnection {

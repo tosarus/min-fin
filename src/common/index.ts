@@ -31,4 +31,5 @@ export * from './useCloseOnBack';
 export * from './useDispatchedRender';
 export * from './useLeavePage';
 export * from './useMediaQuery';
+export * from './useNow';
 export * from './useToggle';

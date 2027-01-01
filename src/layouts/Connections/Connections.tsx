@@ -11,6 +11,8 @@ import { Links, Routes } from '../listViews';
 import { ChooseAccounts } from './ChooseAccounts';
 import { ConnectionCard } from './ConnectionCard';
 import styles from './Connections.module.css';
+import { SyncButton } from './SyncButton';
+import { hasSyncedAccounts } from './syncStatus';
 
 export const Connections = () => {
   const profile = useSelector(Selectors.profile);
@@ -26,6 +28,7 @@ export const Connections = () => {
   const [removed, setRemoved] = useState<BankConnection>();
   const workbookId = workbook?.id;
   const isOwner = workbook?.owner === profile?.email;
+  const synced = connections?.filter(hasSyncedAccounts) ?? [];
   const chosen = connections?.find(({ id }) => id === chosenId);
 
   useEffect(() => {
@@ -75,14 +78,17 @@ export const Connections = () => {
   return (
     <div className={isPhone ? page.screen : `${page.page} ${styles.scroll}`}>
       <div className={styles.connections}>
-        <Title>
+        <Title style={{ flexWrap: 'wrap' }}>
           Connections
-          {isOwner && bankSync && connections && (
-            // a full page load, because the page has other security rules
-            <Button className={styles.add} href={Links.connectionSignIn()} icon={<PlusOutlined />} type="primary">
-              Connect a bank
-            </Button>
-          )}
+          <div className={styles.actions}>
+            {synced.length > 0 && <SyncButton connections={synced}>Sync all</SyncButton>}
+            {isOwner && bankSync && connections && (
+              // a full page load, because the page has other security rules
+              <Button href={Links.connectionSignIn()} icon={<PlusOutlined />} type="primary">
+                Connect a bank
+              </Button>
+            )}
+          </div>
         </Title>
         {workbook && !isOwner && (
           <p className={styles.note}>Only {workbook.owner_name}, who owns this workbook, can change the connections.</p>

@@ -45,6 +45,54 @@ describe('Plaid', () => {
     expect(sent()).not.toHaveProperty('products');
   });
 
+  describe('getting changes', () => {
+    const answerPages = (...pages: object[]) =>
+      pages.forEach((page) =>
+        request.mockResolvedValueOnce(Response.json(page, { status: 'error_code' in page ? 400 : 200 }))
+      );
+    const page = (id: string, next_cursor: string, has_more = false) => ({
+      added: [{ transaction_id: id }],
+      modified: [],
+      removed: [{ transaction_id: `old-${id}` }],
+      next_cursor,
+      has_more,
+      transactions_update_status: 'HISTORICAL_UPDATE_COMPLETE',
+    });
+    const getCursors = () => request.mock.calls.map(([, { body }]) => JSON.parse(body).cursor);
+    const changed = { error_code: 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION' };
+
+    it('reads all pages of one account', async () => {
+      answerPages(page('a', '1', true), page('b', '2'));
+      expect(await plaid.getChanges(TOKEN, 'acc', null)).toEqual({
+        transactions: [{ transaction_id: 'a' }, { transaction_id: 'b' }],
+        removed: ['old-a', 'old-b'],
+        cursor: '2',
+        isHistoryComplete: true,
+      });
+      expect(getCursors()).toEqual([undefined, '1']);
+      expect(sent().options).toEqual({ account_id: 'acc', include_original_description: true });
+    });
+
+    it('starts again from the first page when the data changes meanwhile', async () => {
+      answerPages(page('a', '1', true), changed, page('c', '3'));
+      const { cursor, transactions } = await plaid.getChanges(TOKEN, 'acc', 'start');
+      expect(transactions).toEqual([{ transaction_id: 'c' }]);
+      expect(cursor).toBe('3');
+      expect(getCursors()).toEqual(['start', '1', 'start']);
+    });
+
+    it('gives up when it changes again and again', async () => {
+      answerPages(changed, changed, changed);
+      await expect(plaid.getChanges(TOKEN, 'acc', null)).rejects.toMatchObject({ code: changed.error_code });
+      expect(request).toHaveBeenCalledTimes(3);
+    });
+
+    it('has no position without any transactions', async () => {
+      answerPages({ ...page('a', ''), added: [], removed: [], transactions_update_status: 'NOT_READY' });
+      expect(await plaid.getChanges(TOKEN, 'acc', null)).toMatchObject({ cursor: null, isHistoryComplete: false });
+    });
+  });
+
   it('accepts that a connection is already gone', async () => {
     answer(400, { error_code: 'ITEM_NOT_FOUND' });
     await expect(plaid.removeConnection(TOKEN)).resolves.toBeUndefined();

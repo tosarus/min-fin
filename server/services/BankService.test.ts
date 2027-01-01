@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Account, AccountType, BankConnection, UserInfo, Workbook } from '@shared/types';
+import { Account, AccountType, BankConnection, BankError, UserInfo, Workbook } from '@shared/types';
 import { Plaid, PlaidAccount, PlaidError, getBank, setupBank } from '../bank';
 import { QueryManager } from '../database/QueryManager';
 import { AccountRepository, BankRepository, UserRepository, WorkbookRepository } from '../repositories';
@@ -22,6 +22,12 @@ const bankAccount = (id: string, account_id: string | null = null, start_date: s
   account_id,
   start_date,
   balance: null,
+  pending: null,
+  credit_limit: null,
+  statement_date: null,
+  statement_balance: null,
+  minimum_payment: null,
+  payment_due_date: null,
 });
 
 describe('BankService', () => {
@@ -38,7 +44,17 @@ describe('BankService', () => {
     setup();
     log = [];
     token = getBank()!.encrypt('item', TOKEN);
-    connections = [{ id: 'c1', institution_id: 'ins', institution_name: 'Test Bank', error: null, accounts: [] }];
+    connections = [
+      {
+        id: 'c1',
+        institution_id: 'ins',
+        institution_name: 'Test Bank',
+        error: null,
+        synced_at: null,
+        updated_at: null,
+        accounts: [],
+      },
+    ];
 
     const query = async (config: string | { text: string }) => {
       const text = (typeof config === 'string' ? config : config.text).trim();
@@ -67,7 +83,12 @@ describe('BankService', () => {
       token = connection.access_token;
       return 'c1';
     });
-    vi.spyOn(repository, 'saveAccounts').mockImplementation(async () => void log.push('save accounts'));
+    vi.spyOn(repository, 'saveAccounts').mockImplementation(async () => {
+      log.push('save accounts');
+      return { isSomeMissing: false };
+    });
+    vi.spyOn(repository, 'saveStatus').mockResolvedValue();
+    vi.spyOn(repository, 'getOpenTransactions').mockResolvedValue([]);
     vi.spyOn(repository, 'unlink').mockImplementation(async (ids) => void log.push(`unlink ${ids}`));
     vi.spyOn(repository, 'unlinkConnection').mockImplementation(async (id) => void log.push(`unlink all of ${id}`));
     vi.spyOn(repository, 'remove').mockImplementation(async (id) => void log.push(`delete ${id}`));
@@ -77,6 +98,7 @@ describe('BankService', () => {
     );
     vi.spyOn(Plaid.prototype, 'exchangePublicToken').mockResolvedValue({ access_token: TOKEN, item_id: 'item' });
     vi.spyOn(Plaid.prototype, 'getAccounts').mockResolvedValue([]);
+    vi.spyOn(Plaid.prototype, 'getStatus').mockResolvedValue({ updatedAt: null, error: null });
     vi.spyOn(Plaid.prototype, 'createLinkToken').mockResolvedValue('link');
     vi.spyOn(Plaid.prototype, 'removeConnection').mockImplementation(async () => void log.push('Plaid'));
   });
@@ -98,7 +120,7 @@ describe('BankService', () => {
 
   it('is off when it is not set up, but still shows what is connected', async () => {
     setupBank(undefined);
-    await expect(service().getInfo(WB)).resolves.toEqual({ connections });
+    await expect(service().getInfo(WB)).resolves.toEqual({ connections, transactions: [] });
     await expect(service().createLink(OWNER, WB)).rejects.toMatchObject({ httpCode: 404 });
   });
 
@@ -115,7 +137,7 @@ describe('BankService', () => {
 
     it('stays connected when the accounts cannot be loaded', async () => {
       vi.mocked(Plaid.prototype.getAccounts).mockRejectedValue(new PlaidError('UNREACHABLE'));
-      await expect(connect()).resolves.toEqual({ connections });
+      await expect(connect()).resolves.toEqual({ connections, transactions: [] });
       expect(log).toEqual(['create']);
     });
 
@@ -155,6 +177,17 @@ describe('BankService', () => {
       [0, null],
       [null, null],
     ]);
+  });
+
+  it.each([
+    [null, false, null],
+    [null, true, BankError.AccountMissing],
+    [BankError.SignIn, true, BankError.SignIn],
+  ])('saves what is wrong, with error=%s and missing=%s', async (error, isSomeMissing, expected) => {
+    vi.mocked(Plaid.prototype.getStatus).mockResolvedValue({ updatedAt: 'now', error });
+    vi.mocked(repository.saveAccounts).mockResolvedValue({ isSomeMissing });
+    await service().loadAccounts(OWNER, WB, 'c1');
+    expect(repository.saveStatus).toHaveBeenCalledWith('c1', expected, 'now');
   });
 
   describe('choosing accounts', () => {

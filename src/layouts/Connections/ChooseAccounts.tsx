@@ -9,6 +9,7 @@ import { formatDate, getAssetAccountIds } from '../utils';
 import styles from './Connections.module.css';
 import { getBankAccountName } from './names';
 import { getEarliestStart, proposeStart } from './startDate';
+import { isMissing } from './syncStatus';
 
 type Choice = BankAccountChoice & { reason?: string };
 
@@ -103,6 +104,12 @@ export const ChooseAccounts = ({ connection, others, onClose, onSubmit }: Choose
                 options={assets.filter((asset) => asset === account_id || !used.includes(asset))}
                 value={account_id ?? ''}
               />
+              {isMissing(connection, account) && (
+                <span className={styles.note}>
+                  No longer at the bank. If it&apos;s here under a new name or twice, choose &quot;Don&apos;t sync&quot; for
+                  this one first.
+                </span>
+              )}
             </Field>
             {renderStart(account)}
           </React.Fragment>

@@ -3,6 +3,8 @@ import { decrypt, encrypt } from './encryption';
 import { Plaid } from './plaid';
 
 export * from './config';
+export * from './convert';
+export * from './merge';
 export * from './plaid';
 
 const createBank = ({ plaid, encryptionSecret }: BankConfig) => ({
